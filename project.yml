@@ -2,14 +2,15 @@ name: OCRTranslator
 options:
   bundleIdPrefix: com.openclaw
   deploymentTarget:
-    macOS: "13.0"
+    macOS: "14.0"
   xcodeVersion: "16.0"
   generateEmptyDirectories: true
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""
 
@@ -29,8 +30,6 @@ targets:
         LSUIElement: true
         NSPrincipalClass: NSApplication
         NSHighResolutionCapable: true
-        NSScreenCaptureUsageDescription: "OCR Translator needs screen recording access to capture the selected region for text recognition."
-        NSAppleEventsUsageDescription: "OCR Translator uses Apple Events for system integration."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.openclaw.OCRTranslator
