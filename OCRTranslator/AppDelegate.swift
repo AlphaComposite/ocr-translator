@@ -6,10 +6,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private let appState = AppState()
+    private let hotkeyManager = HotkeyManager()
+    private let selectionOverlay = SelectionOverlay()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
         setupPopover()
+        setupHotkey()
+        checkScreenCapturePermission()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        checkScreenCapturePermission()
     }
 
     // MARK: - Status Item
@@ -134,5 +142,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func quitApp() {
         NSApp.terminate(nil)
+    }
+
+    // MARK: - Hotkey
+
+    private func setupHotkey() {
+        hotkeyManager.register { [weak self] in
+            self?.handleHotkeyTriggered()
+        }
+    }
+
+    private func handleHotkeyTriggered() {
+        guard CaptureService.hasScreenCapturePermission() else {
+            appState.currentScreen = .permissionError
+            if popover?.isShown != true {
+                togglePopover()
+            }
+            return
+        }
+
+        appState.status = .capturing
+
+        selectionOverlay.show(
+            onCapture: { [weak self] image in
+                self?.handleCaptureComplete(image: image)
+            },
+            onCancel: { [weak self] in
+                self?.handleCaptureCancelled()
+            }
+        )
+    }
+
+    private func handleCaptureComplete(image: CGImage) {
+        appState.lastCapturedImage = image
+        appState.status = .ready
+        appState.currentScreen = .result
+
+        if popover?.isShown != true {
+            togglePopover()
+        }
+    }
+
+    private func handleCaptureCancelled() {
+        appState.status = appState.isConfigured ? .ready : .unconfigured
+    }
+
+    // MARK: - Permissions
+
+    private func checkScreenCapturePermission() {
+        if !CaptureService.hasScreenCapturePermission() {
+            CaptureService.requestScreenCapturePermission()
+        }
+    }
+
+    func openScreenRecordingSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
     }
 }

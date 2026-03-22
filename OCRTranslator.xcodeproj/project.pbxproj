@@ -31,6 +31,7 @@
 		C443237E16EA096A80987E9C /* SelectionOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DC4152DC4B3541C66CCA12B /* SelectionOverlayView.swift */; };
 		D5A2A1C8E0CD315B73290861 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49DADEA87B4BF1E24B3BC25D /* SettingsView.swift */; };
 		D606271AFACD5E5C375CD2AE /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC9D6275D0FE59E9BAFAF16 /* SelectionOverlay.swift */; };
+		D606B626F89799899A619C65 /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = F6BDFC82B704A0F744DE0A51 /* HotKey */; };
 		D69CF7982AB318A047AC582A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4F6BD5A74FEFAEA357C0FBD /* Assets.xcassets */; };
 		E518156EB68EA08993F19448 /* TranslationResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696273A13AD5A86AB3DCA220 /* TranslationResult.swift */; };
 		F0F0DDCAD453C45853EDE0D3 /* SelectionOverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1AEAF806A97CA8DF30B9F /* SelectionOverlayController.swift */; };
@@ -80,6 +81,7 @@
 				6E1275F561258AC36A7A2A96 /* Vision.framework in Frameworks */,
 				AF8F9555604F80CDDE8DE8E2 /* AppKit.framework in Frameworks */,
 				69493155E7A617508B8BBB49 /* Security.framework in Frameworks */,
+				D606B626F89799899A619C65 /* HotKey in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -196,6 +198,7 @@
 			);
 			name = OCRTranslator;
 			packageProductDependencies = (
+				F6BDFC82B704A0F744DE0A51 /* HotKey */,
 			);
 			productName = OCRTranslator;
 			productReference = 7A06A15DFEF78E3CBA9EDA1C /* OCRTranslator.app */;
@@ -226,6 +229,9 @@
 			);
 			mainGroup = 72FFAB9F55693D6128C23A35;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F8DC378ED534C432FD54DAE7 /* XCRemoteSwiftPackageReference "HotKey" */,
+			);
 			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
@@ -461,6 +467,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F8DC378ED534C432FD54DAE7 /* XCRemoteSwiftPackageReference "HotKey" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/soffes/HotKey";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.2.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F6BDFC82B704A0F744DE0A51 /* HotKey */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F8DC378ED534C432FD54DAE7 /* XCRemoteSwiftPackageReference "HotKey" */;
+			productName = HotKey;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A7132409639716B06D9A4F81 /* Project object */;
 }

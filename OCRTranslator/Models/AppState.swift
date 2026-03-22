@@ -1,8 +1,10 @@
 import Foundation
+import CoreGraphics
 
 /// Represents the current status of the app
 enum AppStatus: Equatable, Sendable {
     case ready
+    case capturing
     case unconfigured
     case error(String)
 }
@@ -12,6 +14,7 @@ enum PopoverScreen: Sendable {
     case empty
     case result
     case settings
+    case permissionError
 }
 
 /// Main application state using Swift 5.9+ @Observable macro
@@ -21,6 +24,7 @@ final class AppState {
     var status: AppStatus = .unconfigured
     var isPopoverShown: Bool = false
     var currentScreen: PopoverScreen = .empty
+    var lastCapturedImage: CGImage?
 
     /// Whether the app has been configured
     var isConfigured: Bool {
@@ -31,6 +35,8 @@ final class AppState {
     var statusColor: StatusColor {
         switch status {
         case .ready:
+            return .green
+        case .capturing:
             return .green
         case .unconfigured:
             return .gray
