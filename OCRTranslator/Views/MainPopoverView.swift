@@ -45,18 +45,16 @@ struct MainPopoverView: View {
                 appState.currentScreen = .settings
             }
         case .result:
-            Text("Result view placeholder")
-                .foregroundStyle(.secondary)
-        case .settings:
-            VStack {
-                Text("Settings placeholder")
+            if let result = appState.lastOCRResult {
+                ResultView(ocrResult: result)
+            } else {
+                Text("No OCR result available")
                     .foregroundStyle(.secondary)
-
-                Button("Back") {
-                    appState.currentScreen = .empty
-                }
-                .buttonStyle(.borderless)
             }
+        case .settings:
+            SettingsView(appState: appState)
+        case .languageSettings:
+            LanguageSettingsView(appState: appState)
         case .permissionError:
             ErrorStateView {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {

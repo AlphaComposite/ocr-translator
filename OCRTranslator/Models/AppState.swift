@@ -5,6 +5,7 @@ import CoreGraphics
 enum AppStatus: Equatable, Sendable {
     case ready
     case capturing
+    case processingOCR
     case unconfigured
     case error(String)
 }
@@ -14,6 +15,7 @@ enum PopoverScreen: Sendable {
     case empty
     case result
     case settings
+    case languageSettings
     case permissionError
 }
 
@@ -25,6 +27,8 @@ final class AppState {
     var isPopoverShown: Bool = false
     var currentScreen: PopoverScreen = .empty
     var lastCapturedImage: CGImage?
+    var lastOCRResult: OCRResult?
+    var selectedLanguages: [String] = ["en"]
 
     /// Whether the app has been configured
     var isConfigured: Bool {
@@ -37,6 +41,8 @@ final class AppState {
         case .ready:
             return .green
         case .capturing:
+            return .green
+        case .processingOCR:
             return .green
         case .unconfigured:
             return .gray

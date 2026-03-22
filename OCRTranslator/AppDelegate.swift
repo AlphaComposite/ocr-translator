@@ -175,11 +175,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleCaptureComplete(image: CGImage) {
         appState.lastCapturedImage = image
-        appState.status = .ready
-        appState.currentScreen = .result
+        appState.status = .processingOCR
 
-        if popover?.isShown != true {
-            togglePopover()
+        Task {
+            do {
+                let result = try await OCRRouter.shared.recognizeText(
+                    in: image,
+                    languages: appState.selectedLanguages
+                )
+                appState.lastOCRResult = result
+                appState.status = .ready
+                appState.currentScreen = .result
+
+                if popover?.isShown != true {
+                    togglePopover()
+                }
+            } catch {
+                appState.status = .error(error.localizedDescription)
+                appState.currentScreen = .permissionError
+
+                if popover?.isShown != true {
+                    togglePopover()
+                }
+            }
         }
     }
 

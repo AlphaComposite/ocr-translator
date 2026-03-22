@@ -9,9 +9,11 @@
 /* Begin PBXBuildFile section */
 		0987EB9B194093AC2A29637C /* GoogleVisionOCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE03B2DAD6F40E39B1C875A5 /* GoogleVisionOCRService.swift */; };
 		170F529E701564709B99FA93 /* OCRTranslatorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 787E0CF3F3785C825421456F /* OCRTranslatorApp.swift */; };
+		1FEB9560DD9B38D014F614DD /* LanguageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFF1C32707D22107B322C97D /* LanguageManager.swift */; };
 		24CF7605B0F50F7236505E35 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C681BA3D26233365F5ED3392 /* KeychainHelper.swift */; };
 		2D5599F91644728FEB6A9645 /* CaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 464916B0A35BCE31DFE3DEF2 /* CaptureService.swift */; };
 		35441BF78F4ED982A8309820 /* ErrorStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9575792EC911CB1EAEB6F9A /* ErrorStateView.swift */; };
+		36E167482A8B4785108DED9B /* LanguageSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E67300B40A92585969F5F6 /* LanguageSettingsView.swift */; };
 		40E5C228690010E6154A526E /* MainPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 996F01CC45C60FF1EC67C6DC /* MainPopoverView.swift */; };
 		432A6B1AEEB026B1ADC10152 /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62688AC5F3A2B5D30A70AB97 /* OCRService.swift */; };
 		69493155E7A617508B8BBB49 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0B92BD70BED675A6939F2AED /* Security.framework */; };
@@ -54,6 +56,7 @@
 		787E0CF3F3785C825421456F /* OCRTranslatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRTranslatorApp.swift; sourceTree = "<group>"; };
 		7A06A15DFEF78E3CBA9EDA1C /* OCRTranslator.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OCRTranslator.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		845C710B9ED3FDF04FCDB3B1 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		87E67300B40A92585969F5F6 /* LanguageSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageSettingsView.swift; sourceTree = "<group>"; };
 		8DC4152DC4B3541C66CCA12B /* SelectionOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlayView.swift; sourceTree = "<group>"; };
 		8DF73D06BB3A63FD1B5D4B6B /* OCRResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRResult.swift; sourceTree = "<group>"; };
 		92A1AEAF806A97CA8DF30B9F /* SelectionOverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlayController.swift; sourceTree = "<group>"; };
@@ -68,6 +71,7 @@
 		C681BA3D26233365F5ED3392 /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
 		DAADEB0A5A9C5DA4A058165A /* OCRRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRouter.swift; sourceTree = "<group>"; };
 		E4F6BD5A74FEFAEA357C0FBD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		EFF1C32707D22107B322C97D /* LanguageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageManager.swift; sourceTree = "<group>"; };
 		F80A88B445E6E0125DACFA30 /* TranslationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationService.swift; sourceTree = "<group>"; };
 		FBC4978184E0C86708945D50 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		FDC9D6275D0FE59E9BAFAF16 /* SelectionOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlay.swift; sourceTree = "<group>"; };
@@ -116,6 +120,7 @@
 			children = (
 				FBC4978184E0C86708945D50 /* EmptyStateView.swift */,
 				B9575792EC911CB1EAEB6F9A /* ErrorStateView.swift */,
+				87E67300B40A92585969F5F6 /* LanguageSettingsView.swift */,
 				996F01CC45C60FF1EC67C6DC /* MainPopoverView.swift */,
 				845C710B9ED3FDF04FCDB3B1 /* ResultView.swift */,
 				49DADEA87B4BF1E24B3BC25D /* SettingsView.swift */,
@@ -131,6 +136,7 @@
 				BE03B2DAD6F40E39B1C875A5 /* GoogleVisionOCRService.swift */,
 				1784D2891EC59C03927EF737 /* HotkeyManager.swift */,
 				C681BA3D26233365F5ED3392 /* KeychainHelper.swift */,
+				EFF1C32707D22107B322C97D /* LanguageManager.swift */,
 				DAADEB0A5A9C5DA4A058165A /* OCRRouter.swift */,
 				62688AC5F3A2B5D30A70AB97 /* OCRService.swift */,
 				A712D8C64AAD59A3A570310A /* OpenAITranslationService.swift */,
@@ -268,6 +274,8 @@
 				0987EB9B194093AC2A29637C /* GoogleVisionOCRService.swift in Sources */,
 				A8701D5773F89D5A6A03CB35 /* HotkeyManager.swift in Sources */,
 				24CF7605B0F50F7236505E35 /* KeychainHelper.swift in Sources */,
+				1FEB9560DD9B38D014F614DD /* LanguageManager.swift in Sources */,
+				36E167482A8B4785108DED9B /* LanguageSettingsView.swift in Sources */,
 				40E5C228690010E6154A526E /* MainPopoverView.swift in Sources */,
 				7657D7FDED96892DA8D2C6D0 /* OCRResult.swift in Sources */,
 				B2D3A19B5242FACC9ABBDF5C /* OCRRouter.swift in Sources */,
