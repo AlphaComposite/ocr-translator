@@ -32,20 +32,55 @@ final class AppleVisionOCRService: OCRService, Sendable {
                     return
                 }
 
-                var recognizedTexts: [String] = []
+                // Collect observations with their text and bounding boxes
+                var textObservations: [(text: String, confidence: Float, boundingBox: CGRect)] = []
                 var totalConfidence: Float = 0
-                var observationCount = 0
 
                 for observation in observations {
                     if let topCandidate = observation.topCandidates(1).first {
-                        recognizedTexts.append(topCandidate.string)
+                        textObservations.append((
+                            text: topCandidate.string,
+                            confidence: topCandidate.confidence,
+                            boundingBox: observation.boundingBox
+                        ))
                         totalConfidence += topCandidate.confidence
-                        observationCount += 1
                     }
                 }
 
-                let text = recognizedTexts.joined(separator: "\n")
-                let averageConfidence = observationCount > 0 ? totalConfidence / Float(observationCount) : 0
+                // Sort by Y position descending (Vision coords: 0=bottom, 1=top, so higher minY = higher on screen)
+                textObservations.sort { $0.boundingBox.minY > $1.boundingBox.minY }
+
+                // Calculate average bounding box height for line grouping threshold
+                let avgHeight = textObservations.isEmpty ? 0 :
+                    textObservations.reduce(0.0) { $0 + $1.boundingBox.height } / CGFloat(textObservations.count)
+                let lineThreshold = avgHeight * 0.6
+
+                // Group observations into lines based on Y proximity
+                var lines: [[(text: String, confidence: Float, boundingBox: CGRect)]] = []
+                for obs in textObservations {
+                    var addedToLine = false
+                    for i in lines.indices {
+                        if let first = lines[i].first,
+                           abs(obs.boundingBox.midY - first.boundingBox.midY) < lineThreshold {
+                            lines[i].append(obs)
+                            addedToLine = true
+                            break
+                        }
+                    }
+                    if !addedToLine {
+                        lines.append([obs])
+                    }
+                }
+
+                // Sort each line by X position (left to right) and join with spaces
+                let lineStrings = lines.map { line in
+                    line.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+                        .map { $0.text }
+                        .joined(separator: " ")
+                }
+
+                let text = lineStrings.joined(separator: "\n")
+                let averageConfidence = textObservations.isEmpty ? 0 : totalConfidence / Float(textObservations.count)
 
                 let result = OCRResult(
                     text: text,

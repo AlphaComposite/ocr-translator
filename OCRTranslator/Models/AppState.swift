@@ -6,6 +6,7 @@ enum AppStatus: Equatable, Sendable {
     case ready
     case capturing
     case processingOCR
+    case translating
     case unconfigured
     case error(String)
 }
@@ -28,6 +29,7 @@ final class AppState {
     var currentScreen: PopoverScreen = .empty
     var lastCapturedImage: CGImage?
     var lastOCRResult: OCRResult?
+    var lastTranslationResult: TranslationResult?
     var selectedLanguages: [String] = ["en"]
 
     /// Whether the app has been configured
@@ -43,6 +45,8 @@ final class AppState {
         case .capturing:
             return .green
         case .processingOCR:
+            return .green
+        case .translating:
             return .green
         case .unconfigured:
             return .gray

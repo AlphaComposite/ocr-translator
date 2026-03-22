@@ -46,7 +46,7 @@ struct MainPopoverView: View {
             }
         case .result:
             if let result = appState.lastOCRResult {
-                ResultView(ocrResult: result)
+                ResultView(ocrResult: result, translationResult: appState.lastTranslationResult)
             } else {
                 Text("No OCR result available")
                     .foregroundStyle(.secondary)
@@ -67,10 +67,10 @@ struct MainPopoverView: View {
     private var footer: some View {
         HStack {
             Circle()
-                .fill(.green)
+                .fill(statusColor)
                 .frame(width: 8, height: 8)
 
-            Text("Ready")
+            Text(statusText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -81,6 +81,40 @@ struct MainPopoverView: View {
                 .foregroundStyle(.tertiary)
         }
         .padding()
+    }
+
+    private var statusColor: Color {
+        switch appState.status {
+        case .ready:
+            return .green
+        case .capturing:
+            return .blue
+        case .processingOCR:
+            return .orange
+        case .translating:
+            return .purple
+        case .unconfigured:
+            return .gray
+        case .error:
+            return .red
+        }
+    }
+
+    private var statusText: String {
+        switch appState.status {
+        case .ready:
+            return "Ready"
+        case .capturing:
+            return "Capturing..."
+        case .processingOCR:
+            return "Processing OCR..."
+        case .translating:
+            return "Translating..."
+        case .unconfigured:
+            return "Not configured"
+        case .error(let message):
+            return message
+        }
     }
 }
 

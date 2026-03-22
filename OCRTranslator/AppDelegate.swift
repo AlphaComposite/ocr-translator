@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let appState = AppState()
     private let hotkeyManager = HotkeyManager()
     private let selectionOverlay = SelectionOverlay()
+    private let translationService = OpenAITranslationService()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
@@ -176,28 +177,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleCaptureComplete(image: CGImage) {
         appState.lastCapturedImage = image
         appState.status = .processingOCR
+        appState.lastTranslationResult = nil
 
         Task {
             do {
-                let result = try await OCRRouter.shared.recognizeText(
+                let ocrResult = try await OCRRouter.shared.recognizeText(
                     in: image,
                     languages: appState.selectedLanguages
                 )
-                appState.lastOCRResult = result
+                appState.lastOCRResult = ocrResult
+
+                // Only translate if there's text
+                guard !ocrResult.text.isEmpty else {
+                    appState.status = .ready
+                    appState.currentScreen = .result
+                    showPopoverIfNeeded()
+                    return
+                }
+
+                // Start translation
+                appState.status = .translating
+
+                let translationResult = try await translationService.translate(
+                    ocrResult.text,
+                    from: appState.selectedLanguages.first,
+                    to: AppSettings.shared.targetLanguage
+                )
+
+                appState.lastTranslationResult = translationResult
                 appState.status = .ready
                 appState.currentScreen = .result
 
-                if popover?.isShown != true {
-                    togglePopover()
+                // Auto-copy if enabled
+                if AppSettings.shared.autoCopyTranslation {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(translationResult.translatedText, forType: .string)
                 }
+
+                showPopoverIfNeeded()
+
+            } catch let error as TranslationError where error == .missingAPIKey {
+                appState.status = .error("Add your OpenAI API key in Settings")
+                appState.currentScreen = .permissionError
+                showPopoverIfNeeded()
+
             } catch {
                 appState.status = .error(error.localizedDescription)
                 appState.currentScreen = .permissionError
-
-                if popover?.isShown != true {
-                    togglePopover()
-                }
+                showPopoverIfNeeded()
             }
+        }
+    }
+
+    private func showPopoverIfNeeded() {
+        if popover?.isShown != true {
+            togglePopover()
         }
     }
 
