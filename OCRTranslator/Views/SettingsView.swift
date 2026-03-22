@@ -216,6 +216,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .padding(.top, -20)
     }
 
     private var languageSummary: String {

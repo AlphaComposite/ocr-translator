@@ -7,9 +7,9 @@ final class SelectionOverlay {
 
     /// Show the selection overlay on the active screen
     /// - Parameters:
-    ///   - onCapture: Called with the captured CGImage when selection is confirmed
+    ///   - onCapture: Called with the captured CGImage and selection rect when selection is confirmed
     ///   - onCancel: Called when selection is cancelled (ESC pressed)
-    func show(onCapture: @escaping (CGImage) -> Void, onCancel: @escaping () -> Void) {
+    func show(onCapture: @escaping (CGImage, CGRect) -> Void, onCancel: @escaping () -> Void) {
         controller.show(onCapture: onCapture, onCancel: onCancel)
     }
 

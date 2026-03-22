@@ -5,16 +5,19 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
+    private var onboardingWindow: NSWindow?
     private let appState = AppState()
     private let hotkeyManager = HotkeyManager()
     private let selectionOverlay = SelectionOverlay()
     private let translationService = OpenAITranslationService()
+    private var lastSelectionRect: CGRect = .zero
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
         setupPopover()
         setupHotkey()
         checkScreenCapturePermission()
+        checkFirstRunOnboarding()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -163,9 +166,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         appState.status = .capturing
+        CaptureAnimator.shared.flashCapture()
 
         selectionOverlay.show(
-            onCapture: { [weak self] image in
+            onCapture: { [weak self] image, rect in
+                self?.lastSelectionRect = rect
                 self?.handleCaptureComplete(image: image)
             },
             onCancel: { [weak self] in
@@ -178,6 +183,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appState.lastCapturedImage = image
         appState.status = .processingOCR
         appState.lastTranslationResult = nil
+
+        // Animate thumbnail flying to menubar icon
+        if let button = statusItem?.button,
+           let buttonWindow = button.window {
+            let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+            let targetPoint = CGPoint(x: buttonFrame.midX, y: buttonFrame.midY)
+            CaptureAnimator.shared.flyThumbnail(image: image, from: lastSelectionRect, to: targetPoint)
+        }
 
         Task {
             do {
@@ -250,6 +263,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func openScreenRecordingSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)
+        }
+    }
+
+    // MARK: - Onboarding
+
+    private func checkFirstRunOnboarding() {
+        // Show onboarding if no OpenAI key is configured
+        guard !KeychainHelper.exists(service: KeychainHelper.openAIKeyService) else { return }
+        showOnboarding()
+    }
+
+    private func showOnboarding() {
+        let onboardingView = OnboardingView(isPresented: Binding(
+            get: { self.onboardingWindow != nil },
+            set: { isPresented in
+                if !isPresented {
+                    self.dismissOnboarding()
+                }
+            }
+        ))
+
+        let hostingController = NSHostingController(rootView: onboardingView)
+
+        let window = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 400),
+            styleMask: [.titled, .closable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.contentViewController = hostingController
+        window.center()
+        window.level = .floating
+        window.isReleasedWhenClosed = false
+
+        onboardingWindow = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func dismissOnboarding() {
+        onboardingWindow?.orderOut(nil)
+        onboardingWindow = nil
+
+        // Update app state if keys were added
+        if KeychainHelper.exists(service: KeychainHelper.openAIKeyService) {
+            appState.status = .ready
         }
     }
 }

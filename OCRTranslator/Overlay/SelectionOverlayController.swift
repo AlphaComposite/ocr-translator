@@ -5,10 +5,10 @@ final class SelectionOverlayController: SelectionOverlayViewDelegate {
     private var window: SelectionOverlayWindow?
     private var overlayView: SelectionOverlayView?
 
-    private var onCapture: ((CGImage) -> Void)?
+    private var onCapture: ((CGImage, CGRect) -> Void)?
     private var onCancel: (() -> Void)?
 
-    func show(onCapture: @escaping (CGImage) -> Void, onCancel: @escaping () -> Void) {
+    func show(onCapture: @escaping (CGImage, CGRect) -> Void, onCancel: @escaping () -> Void) {
         guard let screen = CaptureService.activeScreen() else { return }
 
         self.onCapture = onCapture
@@ -67,7 +67,7 @@ final class SelectionOverlayController: SelectionOverlayViewDelegate {
             dismiss()
 
             if let image = capturedImage {
-                captureHandler?(image)
+                captureHandler?(image, rect)
             }
         }
     }

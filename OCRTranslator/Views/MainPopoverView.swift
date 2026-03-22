@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 struct MainPopoverView: View {
     @Bindable var appState: AppState
+    @State private var isPulsing: Bool = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -69,6 +70,21 @@ struct MainPopoverView: View {
             Circle()
                 .fill(statusColor)
                 .frame(width: 8, height: 8)
+                .scaleEffect(isPulsing ? 1.4 : 1.0)
+                .animation(
+                    isPulsing
+                        ? .easeInOut(duration: 0.6).repeatForever(autoreverses: true)
+                        : .default,
+                    value: isPulsing
+                )
+                .onChange(of: appState.status) { _, newStatus in
+                    switch newStatus {
+                    case .capturing, .processingOCR, .translating:
+                        isPulsing = true
+                    default:
+                        isPulsing = false
+                    }
+                }
 
             Text(statusText)
                 .font(.caption)

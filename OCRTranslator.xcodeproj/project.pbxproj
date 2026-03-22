@@ -31,6 +31,7 @@
 		C00633E3AAB8F5262201A128 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBC4978184E0C86708945D50 /* EmptyStateView.swift */; };
 		C33530072FC48B3078EDDF89 /* SelectionOverlayWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9CE611005ACC45649658ABD /* SelectionOverlayWindow.swift */; };
 		C443237E16EA096A80987E9C /* SelectionOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DC4152DC4B3541C66CCA12B /* SelectionOverlayView.swift */; };
+		CB30EF4BA50CEE5EA62886FA /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB157A2595406EE96E5D3E10 /* OnboardingView.swift */; };
 		D5A2A1C8E0CD315B73290861 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49DADEA87B4BF1E24B3BC25D /* SettingsView.swift */; };
 		D606271AFACD5E5C375CD2AE /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC9D6275D0FE59E9BAFAF16 /* SelectionOverlay.swift */; };
 		D606B626F89799899A619C65 /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = F6BDFC82B704A0F744DE0A51 /* HotKey */; };
@@ -69,6 +70,7 @@
 		BE03B2DAD6F40E39B1C875A5 /* GoogleVisionOCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleVisionOCRService.swift; sourceTree = "<group>"; };
 		C23CF941AAF5C3032A92D827 /* AppleVisionOCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleVisionOCRService.swift; sourceTree = "<group>"; };
 		C681BA3D26233365F5ED3392 /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
+		CB157A2595406EE96E5D3E10 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		DAADEB0A5A9C5DA4A058165A /* OCRRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRouter.swift; sourceTree = "<group>"; };
 		E4F6BD5A74FEFAEA357C0FBD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		EFF1C32707D22107B322C97D /* LanguageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageManager.swift; sourceTree = "<group>"; };
@@ -122,6 +124,7 @@
 				B9575792EC911CB1EAEB6F9A /* ErrorStateView.swift */,
 				87E67300B40A92585969F5F6 /* LanguageSettingsView.swift */,
 				996F01CC45C60FF1EC67C6DC /* MainPopoverView.swift */,
+				CB157A2595406EE96E5D3E10 /* OnboardingView.swift */,
 				845C710B9ED3FDF04FCDB3B1 /* ResultView.swift */,
 				49DADEA87B4BF1E24B3BC25D /* SettingsView.swift */,
 			);
@@ -281,6 +284,7 @@
 				B2D3A19B5242FACC9ABBDF5C /* OCRRouter.swift in Sources */,
 				432A6B1AEEB026B1ADC10152 /* OCRService.swift in Sources */,
 				170F529E701564709B99FA93 /* OCRTranslatorApp.swift in Sources */,
+				CB30EF4BA50CEE5EA62886FA /* OnboardingView.swift in Sources */,
 				BD72013266BFEC246548869C /* OpenAITranslationService.swift in Sources */,
 				F5F3B495CE53983289A1104A /* ResultView.swift in Sources */,
 				D606271AFACD5E5C375CD2AE /* SelectionOverlay.swift in Sources */,
