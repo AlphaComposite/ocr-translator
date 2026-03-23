@@ -43,7 +43,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(spacing: 0) {
                 // GENERAL Section
-                settingsSection(title: "General") {
+                settingsSection(title: "General", isFirst: true) {
                     // Hotkey display (read-only)
                     HStack {
                         Text("Global Hotkey")
@@ -230,14 +230,14 @@ struct SettingsView: View {
         .clipped()
     }
 
-    private func settingsSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func settingsSection<Content: View>(title: String, isFirst: Bool = false, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(.subheadline)
                 .fontWeight(.semibold)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 16)
-                .padding(.top, 16)
+                .padding(.top, isFirst ? 8 : 16)
                 .padding(.bottom, 6)
             VStack(spacing: 0) {
                 content()
