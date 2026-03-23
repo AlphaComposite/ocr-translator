@@ -67,156 +67,217 @@ struct SettingsView: View {
             Color.clear
                 .frame(width: 50)
         }
-        .padding()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     private var settingsForm: some View {
-        Form {
-            // GENERAL Section
-            Section {
-                // Hotkey display (read-only)
-                LabeledContent {
-                    Text("⌘⇧O")
-                        .foregroundStyle(.secondary)
-                } label: {
-                    Text("Global Hotkey")
-                }
-
-                // Target language picker
-                Picker("Target Language", selection: $targetLanguage) {
-                    ForEach(targetLanguages, id: \.0) { code, name in
-                        Text(name).tag(code)
-                    }
-                }
-                .onChange(of: targetLanguage) { _, newValue in
-                    AppSettings.shared.targetLanguage = newValue
-                }
-
-                // Auto-copy toggle
-                Toggle("Auto-copy translation", isOn: $autoCopyTranslation)
-                    .onChange(of: autoCopyTranslation) { _, newValue in
-                        AppSettings.shared.autoCopyTranslation = newValue
-                    }
-            } header: {
-                Text("General")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-            }
-
-            // OCR Section
-            Section {
-                // Apple Vision recognition level
-                Picker("Recognition Level", selection: $recognitionLevel) {
-                    Text("Fast").tag("fast")
-                    Text("Accurate").tag("accurate")
-                }
-                .onChange(of: recognitionLevel) { _, newValue in
-                    AppSettings.shared.appleVisionRecognitionLevel = newValue
-                }
-
-                // Google Vision API key
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Google Vision API Key")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(spacing: 0) {
+                // GENERAL Section
+                settingsSection(title: "General") {
+                    // Hotkey display (read-only)
                     HStack {
-                        SecureField("Enter API key", text: $googleVisionKey)
-                            .textFieldStyle(.roundedBorder)
-                        if !googleVisionKey.isEmpty {
-                            Button("Clear") {
-                                clearGoogleVisionKey()
-                            }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(.red)
-                        }
-                    }
-                }
-                .onChange(of: googleVisionKey) { _, newValue in
-                    saveGoogleVisionKey(newValue)
-                }
-
-                // Google Vision detection mode
-                Picker("Detection Mode", selection: $detectionMode) {
-                    Text("Text Detection").tag("textDetection")
-                    Text("Document Text Detection").tag("documentTextDetection")
-                }
-                .onChange(of: detectionMode) { _, newValue in
-                    AppSettings.shared.googleVisionDetectionMode = newValue
-                }
-
-                // Language settings
-                Button {
-                    appState.currentScreen = .languageSettings
-                } label: {
-                    HStack {
-                        Text("OCR Languages")
+                        Text("Global Hotkey")
                         Spacer()
-                        Text(languageSummary)
+                        Text("\u{2318}\u{21E7}O")
                             .foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right")
-                            .foregroundStyle(.tertiary)
                     }
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text("OCR")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-            }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
 
-            // TRANSLATION Section
-            Section {
-                // OpenAI API key
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("OpenAI API Key")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    Divider().padding(.leading, 16)
+
+                    // Target language picker
                     HStack {
-                        SecureField("Enter API key", text: $openAIKey)
-                            .textFieldStyle(.roundedBorder)
-                        if !openAIKey.isEmpty {
-                            Button("Clear") {
-                                clearOpenAIKey()
+                        Text("Target Language")
+                        Spacer()
+                        Picker("", selection: $targetLanguage) {
+                            ForEach(targetLanguages, id: \.0) { code, name in
+                                Text(name).tag(code)
                             }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(.red)
+                        }
+                        .labelsHidden()
+                        .onChange(of: targetLanguage) { _, newValue in
+                            AppSettings.shared.targetLanguage = newValue
                         }
                     }
-                }
-                .onChange(of: openAIKey) { _, newValue in
-                    saveOpenAIKey(newValue)
-                }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
 
-                // Custom system prompt
-                DisclosureGroup("Custom System Prompt", isExpanded: $showCustomPrompt) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Toggle("Use custom prompt", isOn: $useCustomPrompt)
-                            .onChange(of: useCustomPrompt) { _, newValue in
-                                AppSettings.shared.useCustomTranslationPrompt = newValue
+                    Divider().padding(.leading, 16)
+
+                    // Auto-copy toggle
+                    HStack {
+                        Text("Auto-copy translation")
+                        Spacer()
+                        Toggle("", isOn: $autoCopyTranslation)
+                            .labelsHidden()
+                            .onChange(of: autoCopyTranslation) { _, newValue in
+                                AppSettings.shared.autoCopyTranslation = newValue
                             }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                }
 
-                        if useCustomPrompt {
-                            TextEditor(text: $customPrompt)
-                                .font(.system(.body, design: .monospaced))
-                                .frame(minHeight: 80)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
-                                )
-                                .onChange(of: customPrompt) { _, newValue in
-                                    AppSettings.shared.customTranslationPrompt = newValue
+                // OCR Section
+                settingsSection(title: "OCR") {
+                    // Apple Vision recognition level
+                    HStack {
+                        Text("Recognition Level")
+                        Spacer()
+                        Picker("", selection: $recognitionLevel) {
+                            Text("Fast").tag("fast")
+                            Text("Accurate").tag("accurate")
+                        }
+                        .labelsHidden()
+                        .onChange(of: recognitionLevel) { _, newValue in
+                            AppSettings.shared.appleVisionRecognitionLevel = newValue
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+
+                    Divider().padding(.leading, 16)
+
+                    // Google Vision API key
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Google Vision API Key")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        HStack {
+                            SecureField("Enter API key", text: $googleVisionKey)
+                                .textFieldStyle(.roundedBorder)
+                            if !googleVisionKey.isEmpty {
+                                Button("Clear") {
+                                    clearGoogleVisionKey()
                                 }
+                                .buttonStyle(.borderless)
+                                .foregroundStyle(.red)
+                            }
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .onChange(of: googleVisionKey) { _, newValue in
+                        saveGoogleVisionKey(newValue)
+                    }
+
+                    Divider().padding(.leading, 16)
+
+                    // Google Vision detection mode
+                    HStack {
+                        Text("Detection Mode")
+                        Spacer()
+                        Picker("", selection: $detectionMode) {
+                            Text("Text Detection").tag("textDetection")
+                            Text("Document Text Detection").tag("documentTextDetection")
+                        }
+                        .labelsHidden()
+                        .onChange(of: detectionMode) { _, newValue in
+                            AppSettings.shared.googleVisionDetectionMode = newValue
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+
+                    Divider().padding(.leading, 16)
+
+                    // Language settings
+                    Button {
+                        appState.currentScreen = .languageSettings
+                    } label: {
+                        HStack {
+                            Text("OCR Languages")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Text(languageSummary)
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
                 }
-            } header: {
-                Text("Translation")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
+
+                // TRANSLATION Section
+                settingsSection(title: "Translation") {
+                    // OpenAI API key
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("OpenAI API Key")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        HStack {
+                            SecureField("Enter API key", text: $openAIKey)
+                                .textFieldStyle(.roundedBorder)
+                            if !openAIKey.isEmpty {
+                                Button("Clear") {
+                                    clearOpenAIKey()
+                                }
+                                .buttonStyle(.borderless)
+                                .foregroundStyle(.red)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .onChange(of: openAIKey) { _, newValue in
+                        saveOpenAIKey(newValue)
+                    }
+
+                    Divider().padding(.leading, 16)
+
+                    // Custom system prompt
+                    DisclosureGroup("Custom System Prompt", isExpanded: $showCustomPrompt) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle("Use custom prompt", isOn: $useCustomPrompt)
+                                .onChange(of: useCustomPrompt) { _, newValue in
+                                    AppSettings.shared.useCustomTranslationPrompt = newValue
+                                }
+
+                            if useCustomPrompt {
+                                TextEditor(text: $customPrompt)
+                                    .font(.system(.body, design: .monospaced))
+                                    .frame(minHeight: 80)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+                                    )
+                                    .onChange(of: customPrompt) { _, newValue in
+                                        AppSettings.shared.customTranslationPrompt = newValue
+                                    }
+                            }
+                        }
+                        .padding(.top, 8)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                }
             }
+            .padding(.bottom, 16)
         }
-        .formStyle(.grouped)
-        .padding(.top, -20)
+        .clipped()
+    }
+
+    private func settingsSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 6)
+            VStack(spacing: 0) {
+                content()
+            }
+            .background(Color(NSColor.controlBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .padding(.horizontal, 12)
+        }
     }
 
     private var languageSummary: String {
@@ -235,15 +296,15 @@ struct SettingsView: View {
     private func loadAPIKeyStates() {
         // Load masked state for API keys (we don't show actual keys)
         if KeychainHelper.exists(service: KeychainHelper.googleVisionKeyService) {
-            googleVisionKey = "••••••••••••••••"
+            googleVisionKey = "????????????????"
         }
         if KeychainHelper.exists(service: KeychainHelper.openAIKeyService) {
-            openAIKey = "••••••••••••••••"
+            openAIKey = "????????????????"
         }
     }
 
     private func saveGoogleVisionKey(_ key: String) {
-        guard !key.isEmpty && !key.hasPrefix("•") else { return }
+        guard !key.isEmpty && !key.hasPrefix("?") else { return }
         try? KeychainHelper.save(key: key, service: KeychainHelper.googleVisionKeyService)
     }
 
@@ -253,7 +314,7 @@ struct SettingsView: View {
     }
 
     private func saveOpenAIKey(_ key: String) {
-        guard !key.isEmpty && !key.hasPrefix("•") else { return }
+        guard !key.isEmpty && !key.hasPrefix("?") else { return }
         try? KeychainHelper.save(key: key, service: KeychainHelper.openAIKeyService)
     }
 

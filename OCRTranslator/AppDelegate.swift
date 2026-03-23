@@ -67,23 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func createStatusDotImage(color: NSColor) -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size, flipped: false) { rect in
-            let dotSize: CGFloat = 8
-            let dotRect = NSRect(
-                x: (rect.width - dotSize) / 2,
-                y: (rect.height - dotSize) / 2,
-                width: dotSize,
-                height: dotSize
-            )
-
-            let path = NSBezierPath(ovalIn: dotRect)
-            color.setFill()
-            path.fill()
-
-            return true
-        }
-        image.isTemplate = false
+        let config = NSImage.SymbolConfiguration(pointSize: 16, weight: .regular)
+        let image = NSImage(systemSymbolName: "scope", accessibilityDescription: "OCR Translator")!
+            .withSymbolConfiguration(config)!
+        image.isTemplate = true
         return image
     }
 
@@ -166,7 +153,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         appState.status = .capturing
-        CaptureAnimator.shared.flashCapture()
 
         selectionOverlay.show(
             onCapture: { [weak self] image, rect in
