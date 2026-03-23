@@ -6,37 +6,7 @@ struct LanguageSettingsView: View {
     private let languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            languageList
-        }
-    }
-
-    private var header: some View {
-        HStack {
-            Button {
-                appState.currentScreen = .settings
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "chevron.left")
-                    Text("Back")
-                }
-            }
-            .buttonStyle(.borderless)
-
-            Spacer()
-
-            Text("Languages")
-                .font(.headline)
-
-            Spacer()
-
-            Text("\(appState.selectedLanguages.count) selected")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding()
+        languageList
     }
 
     private var languageList: some View {

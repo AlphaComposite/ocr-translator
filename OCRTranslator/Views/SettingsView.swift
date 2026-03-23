@@ -35,40 +35,8 @@ struct SettingsView: View {
     ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            settingsForm
-        }
-        .onAppear {
-            loadAPIKeyStates()
-        }
-    }
-
-    private var header: some View {
-        HStack {
-            Button {
-                appState.currentScreen = .empty
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "chevron.left")
-                    Text("Back")
-                }
-            }
-            .buttonStyle(.borderless)
-
-            Spacer()
-
-            Text("Settings")
-                .font(.headline)
-
-            Spacer()
-
-            Color.clear
-                .frame(width: 50)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        settingsForm
+            .onAppear { loadAPIKeyStates() }
     }
 
     private var settingsForm: some View {

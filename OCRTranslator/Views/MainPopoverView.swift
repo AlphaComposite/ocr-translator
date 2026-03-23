@@ -13,6 +13,7 @@ struct MainPopoverView: View {
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
 
             Divider()
 
@@ -23,19 +24,55 @@ struct MainPopoverView: View {
 
     private var header: some View {
         HStack {
-            Text("OCR Translator")
-                .font(.headline)
-
-            Spacer()
-
-            Button {
-                appState.currentScreen = .settings
-            } label: {
-                Image(systemName: "gear")
+            switch appState.currentScreen {
+            case .empty, .result:
+                Text("OCR Translator")
+                    .font(.headline)
+                Spacer()
+                Button {
+                    appState.currentScreen = .settings
+                } label: {
+                    Image(systemName: "gear")
+                }
+                .buttonStyle(.borderless)
+            case .settings:
+                Button {
+                    appState.currentScreen = .empty
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Back")
+                    }
+                }
+                .buttonStyle(.borderless)
+                Spacer()
+                Text("Settings")
+                    .font(.headline)
+                Spacer()
+                Color.clear.frame(width: 50)
+            case .languageSettings:
+                Button {
+                    appState.currentScreen = .settings
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Back")
+                    }
+                }
+                .buttonStyle(.borderless)
+                Spacer()
+                Text("OCR Languages")
+                    .font(.headline)
+                Spacer()
+                Color.clear.frame(width: 50)
+            case .permissionError:
+                Text("OCR Translator")
+                    .font(.headline)
+                Spacer()
             }
-            .buttonStyle(.borderless)
         }
-        .padding()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     @ViewBuilder
