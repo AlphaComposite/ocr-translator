@@ -12,7 +12,7 @@ struct MainPopoverView: View {
             Divider()
 
             content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .clipped()
 
             Divider()
