@@ -95,13 +95,15 @@ enum KeychainHelper {
         }
     }
 
-    /// Check if a key exists in the keychain
+    /// Check if a key exists in the keychain (no data returned, avoids auth prompt)
     static func exists(service: String) -> Bool {
-        do {
-            _ = try retrieve(service: service)
-            return true
-        } catch {
-            return false
-        }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnData as String: false,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        let status = SecItemCopyMatching(query as CFDictionary, nil)
+        return status == errSecSuccess
     }
 }

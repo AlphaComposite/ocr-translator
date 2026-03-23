@@ -54,6 +54,7 @@
 		6071E826D893D2C0417B2362 /* CaptureAnimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureAnimator.swift; sourceTree = "<group>"; };
 		62688AC5F3A2B5D30A70AB97 /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
 		696273A13AD5A86AB3DCA220 /* TranslationResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationResult.swift; sourceTree = "<group>"; };
+		77272768AC824CF2709270D7 /* OCRTranslator.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OCRTranslator.entitlements; sourceTree = "<group>"; };
 		787E0CF3F3785C825421456F /* OCRTranslatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRTranslatorApp.swift; sourceTree = "<group>"; };
 		7A06A15DFEF78E3CBA9EDA1C /* OCRTranslator.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OCRTranslator.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		845C710B9ED3FDF04FCDB3B1 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
@@ -108,6 +109,7 @@
 				24072B2377C634680FD738F4 /* AppDelegate.swift */,
 				E4F6BD5A74FEFAEA357C0FBD /* Assets.xcassets */,
 				2BF743D3D90611C993D26A89 /* Info.plist */,
+				77272768AC824CF2709270D7 /* OCRTranslator.entitlements */,
 				787E0CF3F3785C825421456F /* OCRTranslatorApp.swift */,
 				889111F6D6B971076A7A651F /* Models */,
 				D35DB34DE341F67B0C93E8AC /* Overlay */,
@@ -304,6 +306,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = OCRTranslator/OCRTranslator.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = OCRTranslator/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -445,6 +448,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = OCRTranslator/OCRTranslator.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = OCRTranslator/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
