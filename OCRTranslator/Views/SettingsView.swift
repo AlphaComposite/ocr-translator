@@ -227,6 +227,7 @@ struct SettingsView: View {
             }
             .padding(.bottom, 16)
         }
+        .contentMargins(.top, 0, for: .scrollContent)
         .clipped()
     }
 
