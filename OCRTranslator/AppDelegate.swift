@@ -82,6 +82,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func togglePopover() {
         guard let popover = popover, let button = statusItem?.button else { return }
 
+        // Bring onboarding to front if it's still visible
+        if onboardingWindow?.isVisible == true {
+            onboardingWindow?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
         if popover.isShown {
             popover.performClose(nil)
             appState.isPopoverShown = false
@@ -142,8 +149,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleHotkeyTriggered() {
         guard CaptureService.hasScreenCapturePermission() else {
             let didGrantPermission = CaptureService.requestScreenCapturePermission()
-            if popover?.isShown == true, !didGrantPermission {
-                appState.currentScreen = .permissionError
+            if !didGrantPermission {
+                appState.currentScreen = .error(.screenRecordingPermission)
+                showPopoverIfNeeded()
             }
             return
         }
@@ -213,12 +221,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             } catch let error as TranslationError where error == .missingAPIKey {
                 appState.status = .error("Add your OpenAI API key in Settings")
-                appState.currentScreen = .permissionError
+                appState.currentScreen = .error(.missingOpenAIKey)
                 showPopoverIfNeeded()
 
             } catch {
                 appState.status = .error(error.localizedDescription)
-                appState.currentScreen = .permissionError
+                appState.currentScreen = .error(.generic(error.localizedDescription))
                 showPopoverIfNeeded()
             }
         }

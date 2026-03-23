@@ -12,10 +12,10 @@ struct EmptyStateView: View {
                 .font(.system(size: 48))
                 .foregroundStyle(.secondary)
 
-            Text("Welcome to OCR Translator")
+            Text("Ready to Capture")
                 .font(.headline)
 
-            Text("Get started by configuring the app in Settings.")
+            Text("Press \u{2318}\u{21E7}O to select a screen region for OCR and translation.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

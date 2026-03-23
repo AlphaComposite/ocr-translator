@@ -64,7 +64,20 @@ enum KeychainHelper {
             )
 
             let legacyStatus = SecItemAdd(legacyQuery as CFDictionary, nil)
-            guard legacyStatus == errSecSuccess else {
+            switch legacyStatus {
+            case errSecSuccess:
+                break
+            case errSecDuplicateItem:
+                // Item already exists — update it instead
+                let updateQuery = makeQuery(service: service, useDataProtectionKeychain: false)
+                let updateStatus = SecItemUpdate(
+                    updateQuery as CFDictionary,
+                    [kSecValueData as String: data] as CFDictionary
+                )
+                guard updateStatus == errSecSuccess else {
+                    throw KeychainError.saveFailed(updateStatus)
+                }
+            default:
                 throw KeychainError.saveFailed(legacyStatus)
             }
         default:
@@ -89,8 +102,22 @@ enum KeychainHelper {
 
     /// Delete a key from the keychain
     static func delete(service: String) throws {
-        try deleteItem(service: service, useDataProtectionKeychain: true)
-        try deleteLegacyItem(service: service)
+        // Try both stores independently so a failure in one doesn't prevent the other
+        var lastError: KeychainError?
+        do {
+            try deleteItem(service: service, useDataProtectionKeychain: true)
+        } catch let error as KeychainError {
+            lastError = error
+        }
+        do {
+            try deleteLegacyItem(service: service)
+        } catch let error as KeychainError {
+            // Only propagate if both failed for a reason other than not-found
+            if let previous = lastError {
+                throw previous
+            }
+            throw error
+        }
     }
 
     /// Check if a key exists in the keychain (no data returned, avoids auth prompt)

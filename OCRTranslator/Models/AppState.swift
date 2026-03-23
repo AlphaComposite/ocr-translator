@@ -11,13 +11,44 @@ enum AppStatus: Equatable, Sendable {
     case error(String)
 }
 
+/// Details for an error displayed in the popover
+struct ErrorDetails: Sendable {
+    let title: String
+    let message: String
+    let buttonTitle: String
+    let opensScreenRecordingSettings: Bool
+
+    static let screenRecordingPermission = ErrorDetails(
+        title: "Screen Recording Permission Required",
+        message: "OCR Translator needs Screen Recording permission to capture screen regions for text recognition.",
+        buttonTitle: "Open System Settings",
+        opensScreenRecordingSettings: true
+    )
+
+    static let missingOpenAIKey = ErrorDetails(
+        title: "OpenAI API Key Required",
+        message: "Add your OpenAI API key in Settings to enable translation.",
+        buttonTitle: "Open Settings",
+        opensScreenRecordingSettings: false
+    )
+
+    static func generic(_ message: String) -> ErrorDetails {
+        ErrorDetails(
+            title: "Something Went Wrong",
+            message: message,
+            buttonTitle: "Dismiss",
+            opensScreenRecordingSettings: false
+        )
+    }
+}
+
 /// Screens available in the main popover
 enum PopoverScreen: Sendable {
     case empty
     case result
     case settings
     case languageSettings
-    case permissionError
+    case error(ErrorDetails)
 
     var popoverHeight: CGFloat {
         switch self {
@@ -25,7 +56,7 @@ enum PopoverScreen: Sendable {
             return 380
         case .languageSettings:
             return 420
-        case .empty, .result, .permissionError:
+        case .empty, .result, .error:
             return 480
         }
     }

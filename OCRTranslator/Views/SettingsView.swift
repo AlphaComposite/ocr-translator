@@ -9,6 +9,14 @@ struct SettingsView: View {
     @State private var googleVisionKey: String = ""
     @State private var openAIKey: String = ""
     @State private var showCustomPrompt: Bool = false
+    @State private var googleVisionKeySaveError: String?
+    @State private var openAIKeySaveError: String?
+    @State private var googleVisionKeySaved: Bool = false
+    @State private var openAIKeySaved: Bool = false
+
+    // Track whether the masked placeholder is loaded vs user-entered text
+    @State private var openAIKeyIsPlaceholder: Bool = false
+    @State private var googleVisionKeyIsPlaceholder: Bool = false
 
     // Settings bindings
     @State private var targetLanguage: String = AppSettings.shared.targetLanguage
@@ -117,6 +125,16 @@ struct SettingsView: View {
                             HStack {
                                 SecureField("Enter API key", text: $googleVisionKey)
                                     .textFieldStyle(.roundedBorder)
+                                    .onChange(of: googleVisionKey) { _, _ in
+                                        googleVisionKeyIsPlaceholder = false
+                                    }
+                                if !googleVisionKey.isEmpty && !googleVisionKeyIsPlaceholder {
+                                    Button("Save") {
+                                        saveGoogleVisionKey(googleVisionKey)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .foregroundStyle(.blue)
+                                }
                                 if !googleVisionKey.isEmpty {
                                     Button("Clear") {
                                         clearGoogleVisionKey()
@@ -125,12 +143,19 @@ struct SettingsView: View {
                                     .foregroundStyle(.red)
                                 }
                             }
+                            if let error = googleVisionKeySaveError {
+                                Text(error)
+                                    .font(.caption2)
+                                    .foregroundStyle(.red)
+                            }
+                            if googleVisionKeySaved {
+                                Text("Key saved")
+                                    .font(.caption2)
+                                    .foregroundStyle(.green)
+                            }
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .onChange(of: googleVisionKey) { _, newValue in
-                            saveGoogleVisionKey(newValue)
-                        }
 
                         Divider().padding(.leading, 16)
 
@@ -181,6 +206,16 @@ struct SettingsView: View {
                             HStack {
                                 SecureField("Enter API key", text: $openAIKey)
                                     .textFieldStyle(.roundedBorder)
+                                    .onChange(of: openAIKey) { _, _ in
+                                        openAIKeyIsPlaceholder = false
+                                    }
+                                if !openAIKey.isEmpty && !openAIKeyIsPlaceholder {
+                                    Button("Save") {
+                                        saveOpenAIKey(openAIKey)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .foregroundStyle(.blue)
+                                }
                                 if !openAIKey.isEmpty {
                                     Button("Clear") {
                                         clearOpenAIKey()
@@ -189,12 +224,19 @@ struct SettingsView: View {
                                     .foregroundStyle(.red)
                                 }
                             }
+                            if let error = openAIKeySaveError {
+                                Text(error)
+                                    .font(.caption2)
+                                    .foregroundStyle(.red)
+                            }
+                            if openAIKeySaved {
+                                Text("Key saved")
+                                    .font(.caption2)
+                                    .foregroundStyle(.green)
+                            }
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .onChange(of: openAIKey) { _, newValue in
-                            saveOpenAIKey(newValue)
-                        }
 
                         Divider().padding(.leading, 16)
 
@@ -267,30 +309,52 @@ struct SettingsView: View {
         // Load masked state for API keys (we don't show actual keys)
         if KeychainHelper.exists(service: KeychainHelper.googleVisionKeyService) {
             googleVisionKey = "????????????????"
+            googleVisionKeyIsPlaceholder = true
         }
         if KeychainHelper.exists(service: KeychainHelper.openAIKeyService) {
             openAIKey = "????????????????"
+            openAIKeyIsPlaceholder = true
         }
     }
 
     private func saveGoogleVisionKey(_ key: String) {
-        guard !key.isEmpty && !key.hasPrefix("?") else { return }
-        try? KeychainHelper.save(key: key, service: KeychainHelper.googleVisionKeyService)
+        guard !key.isEmpty else { return }
+        do {
+            try KeychainHelper.save(key: key, service: KeychainHelper.googleVisionKeyService)
+            googleVisionKeyIsPlaceholder = true
+            googleVisionKeySaveError = nil
+            googleVisionKeySaved = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { googleVisionKeySaved = false }
+        } catch {
+            googleVisionKeySaveError = error.localizedDescription
+        }
     }
 
     private func clearGoogleVisionKey() {
         try? KeychainHelper.delete(service: KeychainHelper.googleVisionKeyService)
         googleVisionKey = ""
+        googleVisionKeyIsPlaceholder = false
+        googleVisionKeySaveError = nil
     }
 
     private func saveOpenAIKey(_ key: String) {
-        guard !key.isEmpty && !key.hasPrefix("?") else { return }
-        try? KeychainHelper.save(key: key, service: KeychainHelper.openAIKeyService)
+        guard !key.isEmpty else { return }
+        do {
+            try KeychainHelper.save(key: key, service: KeychainHelper.openAIKeyService)
+            openAIKeyIsPlaceholder = true
+            openAIKeySaveError = nil
+            openAIKeySaved = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openAIKeySaved = false }
+        } catch {
+            openAIKeySaveError = error.localizedDescription
+        }
     }
 
     private func clearOpenAIKey() {
         try? KeychainHelper.delete(service: KeychainHelper.openAIKeyService)
         openAIKey = ""
+        openAIKeyIsPlaceholder = false
+        openAIKeySaveError = nil
     }
 }
 

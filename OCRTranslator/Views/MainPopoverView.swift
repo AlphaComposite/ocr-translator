@@ -55,9 +55,9 @@ struct MainPopoverView: View {
                     Image(systemName: "gear")
                 }
                 .buttonStyle(.borderless)
-            case .permissionError:
-                Text("OCR Translator")
-                    .font(.headline)
+        case .error:
+            Text("OCR Translator")
+                .font(.headline)
                 Spacer()
             case .settings, .languageSettings:
                 EmptyView()
@@ -107,10 +107,20 @@ struct MainPopoverView: View {
             SettingsView(appState: appState)
         case .languageSettings:
             LanguageSettingsView(appState: appState)
-        case .permissionError:
-            ErrorStateView {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-                    NSWorkspace.shared.open(url)
+        case .error(let details):
+            ErrorStateView(
+                title: details.title,
+                message: details.message,
+                buttonTitle: details.buttonTitle
+            ) {
+                if details.opensScreenRecordingSettings {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                        NSWorkspace.shared.open(url)
+                    }
+                } else if details.buttonTitle == "Open Settings" {
+                    appState.currentScreen = .settings
+                } else {
+                    appState.currentScreen = .empty
                 }
             }
         }
