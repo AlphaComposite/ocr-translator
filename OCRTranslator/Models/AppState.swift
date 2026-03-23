@@ -18,6 +18,17 @@ enum PopoverScreen: Sendable {
     case settings
     case languageSettings
     case permissionError
+
+    var popoverHeight: CGFloat {
+        switch self {
+        case .settings:
+            return 380
+        case .languageSettings:
+            return 420
+        case .empty, .result, .permissionError:
+            return 480
+        }
+    }
 }
 
 /// Main application state using Swift 5.9+ @Observable macro

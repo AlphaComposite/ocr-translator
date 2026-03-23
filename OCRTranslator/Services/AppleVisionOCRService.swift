@@ -7,13 +7,23 @@ final class AppleVisionOCRService: OCRService, Sendable {
 
     private nonisolated(unsafe) static var _cachedSupportedLanguages: Set<String>? = nil
 
+    private struct TextObservation {
+        let text: String
+        let confidence: Float
+        let boundingBox: CGRect
+    }
+
+    private struct ReconstructedLine {
+        let text: String
+        let boundingBox: CGRect
+    }
+
     /// Returns the set of languages supported by Apple Vision OCR
     static func supportedLanguages() throws -> Set<String> {
         if let cached = _cachedSupportedLanguages { return cached }
-        let languages = try VNRecognizeTextRequest.supportedRecognitionLanguages(
-            for: .accurate,
-            revision: VNRecognizeTextRequestRevision3
-        )
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        let languages = try request.supportedRecognitionLanguages()
         let result = Set(languages)
         _cachedSupportedLanguages = result
         return result
@@ -32,13 +42,13 @@ final class AppleVisionOCRService: OCRService, Sendable {
                     return
                 }
 
-                // Collect observations with their text and bounding boxes
-                var textObservations: [(text: String, confidence: Float, boundingBox: CGRect)] = []
+                // Collect observations with their text and bounding boxes.
+                var textObservations: [TextObservation] = []
                 var totalConfidence: Float = 0
 
                 for observation in observations {
                     if let topCandidate = observation.topCandidates(1).first {
-                        textObservations.append((
+                        textObservations.append(TextObservation(
                             text: topCandidate.string,
                             confidence: topCandidate.confidence,
                             boundingBox: observation.boundingBox
@@ -47,39 +57,8 @@ final class AppleVisionOCRService: OCRService, Sendable {
                     }
                 }
 
-                // Sort by Y position descending (Vision coords: 0=bottom, 1=top, so higher minY = higher on screen)
-                textObservations.sort { $0.boundingBox.minY > $1.boundingBox.minY }
-
-                // Calculate average bounding box height for line grouping threshold
-                let avgHeight = textObservations.isEmpty ? 0 :
-                    textObservations.reduce(0.0) { $0 + $1.boundingBox.height } / CGFloat(textObservations.count)
-                let lineThreshold = avgHeight * 0.6
-
-                // Group observations into lines based on Y proximity
-                var lines: [[(text: String, confidence: Float, boundingBox: CGRect)]] = []
-                for obs in textObservations {
-                    var addedToLine = false
-                    for i in lines.indices {
-                        if let first = lines[i].first,
-                           abs(obs.boundingBox.midY - first.boundingBox.midY) < lineThreshold {
-                            lines[i].append(obs)
-                            addedToLine = true
-                            break
-                        }
-                    }
-                    if !addedToLine {
-                        lines.append([obs])
-                    }
-                }
-
-                // Sort each line by X position (left to right) and join with spaces
-                let lineStrings = lines.map { line in
-                    line.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
-                        .map { $0.text }
-                        .joined(separator: " ")
-                }
-
-                let text = lineStrings.joined(separator: "\n")
+                let reconstructedLines = self.reconstructLines(from: textObservations)
+                let text = self.reflowParagraphs(from: reconstructedLines)
                 let averageConfidence = textObservations.isEmpty ? 0 : totalConfidence / Float(textObservations.count)
 
                 let result = OCRResult(
@@ -107,5 +86,95 @@ final class AppleVisionOCRService: OCRService, Sendable {
                 continuation.resume(throwing: OCRError.recognitionFailed(error.localizedDescription))
             }
         }
+    }
+
+    private func reconstructLines(from observations: [TextObservation]) -> [ReconstructedLine] {
+        let sortedObservations = observations.sorted { $0.boundingBox.minY > $1.boundingBox.minY }
+        var groupedLines: [[TextObservation]] = []
+
+        for observation in sortedObservations {
+            var matchingLineIndex: Int?
+            var bestDistance: CGFloat = .greatestFiniteMagnitude
+
+            for index in groupedLines.indices {
+                let lineMidY = groupedLines[index].reduce(CGFloat.zero) { $0 + $1.boundingBox.midY } / CGFloat(groupedLines[index].count)
+                let lineHeight = groupedLines[index].reduce(CGFloat.zero) { $0 + $1.boundingBox.height } / CGFloat(groupedLines[index].count)
+                let lineThreshold = max(lineHeight, observation.boundingBox.height) * 0.35
+                let distance = abs(observation.boundingBox.midY - lineMidY)
+
+                if distance < lineThreshold && distance < bestDistance {
+                    matchingLineIndex = index
+                    bestDistance = distance
+                }
+            }
+
+            if let matchingLineIndex {
+                groupedLines[matchingLineIndex].append(observation)
+            } else {
+                groupedLines.append([observation])
+            }
+        }
+
+        return groupedLines
+            .map { line in
+                let sortedWords = line.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+                let lineText = sortedWords.map(\.text).joined(separator: " ")
+                let lineBounds = sortedWords.dropFirst().reduce(sortedWords[0].boundingBox) { partial, word in
+                    partial.union(word.boundingBox)
+                }
+
+                return ReconstructedLine(text: lineText, boundingBox: lineBounds)
+            }
+            .sorted { $0.boundingBox.midY > $1.boundingBox.midY }
+    }
+
+    private func reflowParagraphs(from lines: [ReconstructedLine]) -> String {
+        guard !lines.isEmpty else { return "" }
+
+        let averageLineHeight = lines.reduce(CGFloat.zero) { $0 + $1.boundingBox.height } / CGFloat(lines.count)
+        let averageLineWidth = lines.reduce(CGFloat.zero) { $0 + $1.boundingBox.width } / CGFloat(lines.count)
+
+        func shouldJoinLines(_ previous: ReconstructedLine, _ current: ReconstructedLine) -> Bool {
+            let verticalGap = previous.boundingBox.minY - current.boundingBox.maxY
+            let leftAlignmentDelta = abs(previous.boundingBox.minX - current.boundingBox.minX)
+            let rightAlignmentDelta = abs(previous.boundingBox.maxX - current.boundingBox.maxX)
+            let overlapWidth = min(previous.boundingBox.maxX, current.boundingBox.maxX) - max(previous.boundingBox.minX, current.boundingBox.minX)
+            let minLineWidth = min(previous.boundingBox.width, current.boundingBox.width)
+            let overlapRatio = minLineWidth > 0 ? max(0, overlapWidth) / minLineWidth : 0
+            let isBodyTextCandidate = min(previous.boundingBox.width, current.boundingBox.width) > averageLineWidth * 0.75
+            let endsParagraph = previous.text.last.map { ".!?…:".contains($0) } ?? false
+            let startsIndented = current.boundingBox.minX - previous.boundingBox.minX > 0.05
+
+            return verticalGap < averageLineHeight * 1.2
+                && !endsParagraph
+                && !startsIndented
+                && isBodyTextCandidate
+                && (leftAlignmentDelta < 0.025 || rightAlignmentDelta < 0.04 || overlapRatio > 0.8)
+        }
+
+        var paragraphs: [String] = []
+        var currentParagraph = lines[0]
+
+        for line in lines.dropFirst() {
+            if shouldJoinLines(currentParagraph, line) {
+                let mergedText: String
+                if currentParagraph.text.hasSuffix("-") {
+                    mergedText = String(currentParagraph.text.dropLast()) + line.text
+                } else {
+                    mergedText = currentParagraph.text + " " + line.text
+                }
+
+                currentParagraph = ReconstructedLine(
+                    text: mergedText,
+                    boundingBox: currentParagraph.boundingBox.union(line.boundingBox)
+                )
+            } else {
+                paragraphs.append(currentParagraph.text)
+                currentParagraph = line
+            }
+        }
+
+        paragraphs.append(currentParagraph.text)
+        return paragraphs.joined(separator: "\n")
     }
 }

@@ -5,6 +5,9 @@ struct MainPopoverView: View {
     @Bindable var appState: AppState
     @State private var isPulsing: Bool = false
 
+    private let popoverWidth: CGFloat = 380
+    private let popoverHeight: CGFloat = 380
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -19,10 +22,27 @@ struct MainPopoverView: View {
 
             footer
         }
-        .frame(width: 380, height: 480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(width: popoverWidth, height: popoverHeight, alignment: .top)
     }
 
+    @ViewBuilder
     private var header: some View {
+        switch appState.currentScreen {
+        case .settings:
+            compactHeader(title: "Settings") {
+                appState.currentScreen = .empty
+            }
+        case .languageSettings:
+            compactHeader(title: "OCR Languages") {
+                appState.currentScreen = .settings
+            }
+        default:
+            standardHeader
+        }
+    }
+
+    private var standardHeader: some View {
         HStack {
             switch appState.currentScreen {
             case .empty, .result:
@@ -35,44 +55,38 @@ struct MainPopoverView: View {
                     Image(systemName: "gear")
                 }
                 .buttonStyle(.borderless)
-            case .settings:
-                Button {
-                    appState.currentScreen = .empty
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
-                    }
-                }
-                .buttonStyle(.borderless)
-                Spacer()
-                Text("Settings")
-                    .font(.headline)
-                Spacer()
-                Color.clear.frame(width: 50)
-            case .languageSettings:
-                Button {
-                    appState.currentScreen = .settings
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
-                    }
-                }
-                .buttonStyle(.borderless)
-                Spacer()
-                Text("OCR Languages")
-                    .font(.headline)
-                Spacer()
-                Color.clear.frame(width: 50)
             case .permissionError:
                 Text("OCR Translator")
                     .font(.headline)
                 Spacer()
+            case .settings, .languageSettings:
+                EmptyView()
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+
+    private func compactHeader(title: String, backAction: @escaping () -> Void) -> some View {
+        ZStack {
+            Text(title)
+                .font(.headline)
+
+            HStack {
+                Button(action: backAction) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Back")
+                    }
+                }
+                .buttonStyle(.borderless)
+
+                Spacer()
+            }
+        }
+        .frame(height: 28)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder

@@ -16,12 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         setupPopover()
         setupHotkey()
-        checkScreenCapturePermission()
         checkFirstRunOnboarding()
-    }
-
-    func applicationDidBecomeActive(_ notification: Notification) {
-        checkScreenCapturePermission()
     }
 
     // MARK: - Status Item
@@ -78,9 +73,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupPopover() {
         popover = NSPopover()
-        popover?.contentSize = NSSize(width: 380, height: 480)
+        let hostingController = NSHostingController(rootView: MainPopoverView(appState: appState))
         popover?.behavior = .transient
-        popover?.contentViewController = NSHostingController(rootView: MainPopoverView(appState: appState))
+        popover?.contentViewController = hostingController
+        popover?.contentSize = NSSize(width: 380, height: 380)
     }
 
     private func togglePopover() {
@@ -145,9 +141,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleHotkeyTriggered() {
         guard CaptureService.hasScreenCapturePermission() else {
-            appState.currentScreen = .permissionError
-            if popover?.isShown != true {
-                togglePopover()
+            let didGrantPermission = CaptureService.requestScreenCapturePermission()
+            if popover?.isShown == true, !didGrantPermission {
+                appState.currentScreen = .permissionError
             }
             return
         }
@@ -237,15 +233,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleCaptureCancelled() {
         appState.status = appState.isConfigured ? .ready : .unconfigured
     }
-
-    // MARK: - Permissions
-
-    private func checkScreenCapturePermission() {
-        if !CaptureService.hasScreenCapturePermission() {
-            CaptureService.requestScreenCapturePermission()
-        }
-    }
-
     func openScreenRecordingSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)

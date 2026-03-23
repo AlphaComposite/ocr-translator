@@ -42,17 +42,27 @@ final class CaptureAnimator {
                 window.animator().alphaValue = 1.0
             }
         }, completionHandler: { [weak self] in
-            // Fade out more slowly
-            NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.15
-                for window in self?.flashWindows ?? [] {
-                    window.animator().alphaValue = 0
-                }
-            }, completionHandler: { [weak self] in
-                // Clean up
-                self?.flashWindows.forEach { $0.orderOut(nil) }
-                self?.flashWindows.removeAll()
-            })
+            Task { @MainActor in
+                guard let self else { return }
+
+                // Fade out more slowly
+                NSAnimationContext.runAnimationGroup({ context in
+                    context.duration = 0.15
+                    MainActor.assumeIsolated {
+                        for window in self.flashWindows {
+                            window.animator().alphaValue = 0
+                        }
+                    }
+                }, completionHandler: { [weak self] in
+                    Task { @MainActor in
+                        guard let self else { return }
+
+                        // Clean up
+                        self.flashWindows.forEach { $0.orderOut(nil) }
+                        self.flashWindows.removeAll()
+                    }
+                })
+            }
         })
     }
 
@@ -115,8 +125,10 @@ final class CaptureAnimator {
             window.animator().alphaValue = 0.3
             self?.flyWindow = window
         }, completionHandler: { [weak self] in
-            window.orderOut(nil)
-            self?.flyWindow = nil
+            Task { @MainActor in
+                window.orderOut(nil)
+                self?.flyWindow = nil
+            }
         })
     }
 }

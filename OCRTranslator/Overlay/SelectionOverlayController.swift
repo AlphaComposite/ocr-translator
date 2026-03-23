@@ -51,23 +51,14 @@ final class SelectionOverlayController: SelectionOverlayViewDelegate {
 
     nonisolated func selectionOverlayDidSelect(rect: NSRect) {
         Task { @MainActor in
-            guard let windowNumber = window?.windowNumber else {
-                dismiss()
-                onCancel?()
-                return
-            }
-
-            // Capture before dismissing
-            let capturedImage = CaptureService.capture(
-                rect: rect,
-                excludingWindow: CGWindowID(windowNumber)
-            )
-
             let captureHandler = onCapture
             dismiss()
+            let capturedImage = await CaptureService.capture(rect: rect)
 
             if let image = capturedImage {
                 captureHandler?(image, rect)
+            } else {
+                onCancel?()
             }
         }
     }

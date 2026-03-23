@@ -1,8 +1,11 @@
 import Foundation
-import Security
+@preconcurrency import Security
 
 /// Helper for securely storing and retrieving API keys in the Keychain
 enum KeychainHelper {
+    private static let accessibility = kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String
+    private static let dataProtectionKeychainAttribute = kSecUseDataProtectionKeychain as String
+    private static let useDataProtectionKeychain = true
 
     enum KeychainError: Error, LocalizedError {
         case saveFailed(OSStatus)
@@ -36,31 +39,75 @@ enum KeychainHelper {
             throw KeychainError.dataConversionFailed
         }
 
-        // Delete existing item first
+        // Delete existing items in both stores before re-adding in the modern store.
         try? delete(service: service)
 
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        ]
+        let dataProtectionQuery = makeDataProtectionQuery(
+            service: service,
+            extraAttributes: [
+                kSecValueData as String: data,
+                kSecAttrAccessible as String: accessibility
+            ]
+        )
 
-        let status = SecItemAdd(query as CFDictionary, nil)
+        let dataProtectionStatus = SecItemAdd(dataProtectionQuery as CFDictionary, nil)
+        switch dataProtectionStatus {
+        case errSecSuccess:
+            return
+        case errSecMissingEntitlement:
+            let legacyQuery = makeQuery(
+                service: service,
+                useDataProtectionKeychain: false,
+                extraAttributes: [
+                    kSecValueData as String: data
+                ]
+            )
 
-        guard status == errSecSuccess else {
-            throw KeychainError.saveFailed(status)
+            let legacyStatus = SecItemAdd(legacyQuery as CFDictionary, nil)
+            guard legacyStatus == errSecSuccess else {
+                throw KeychainError.saveFailed(legacyStatus)
+            }
+        default:
+            throw KeychainError.saveFailed(dataProtectionStatus)
         }
     }
 
     /// Retrieve a key from the keychain
     static func retrieve(service: String) throws -> String {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
+        do {
+            return try retrieveValue(service: service, useDataProtectionKeychain: true)
+        } catch KeychainError.itemNotFound {
+            let legacyKey = try retrieveValue(service: service, useDataProtectionKeychain: false)
+
+            // Migrate legacy items opportunistically so future reads stay silent.
+            try? save(key: legacyKey, service: service)
+            try? deleteLegacyItem(service: service)
+
+            return legacyKey
+        }
+    }
+
+    /// Delete a key from the keychain
+    static func delete(service: String) throws {
+        try deleteItem(service: service, useDataProtectionKeychain: true)
+        try deleteLegacyItem(service: service)
+    }
+
+    /// Check if a key exists in the keychain (no data returned, avoids auth prompt)
+    static func exists(service: String) -> Bool {
+        itemExists(service: service, useDataProtectionKeychain: true)
+            || itemExists(service: service, useDataProtectionKeychain: false)
+    }
+
+    private static func retrieveValue(service: String, useDataProtectionKeychain: Bool) throws -> String {
+        let query = makeQuery(
+            service: service,
+            useDataProtectionKeychain: useDataProtectionKeychain,
+            extraAttributes: [
+                kSecReturnData as String: true,
+                kSecMatchLimit as String: kSecMatchLimitOne
+            ]
+        )
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
@@ -81,13 +128,12 @@ enum KeychainHelper {
         return key
     }
 
-    /// Delete a key from the keychain
-    static func delete(service: String) throws {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service
-        ]
+    private static func deleteLegacyItem(service: String) throws {
+        try deleteItem(service: service, useDataProtectionKeychain: false)
+    }
 
+    private static func deleteItem(service: String, useDataProtectionKeychain: Bool) throws {
+        let query = makeQuery(service: service, useDataProtectionKeychain: useDataProtectionKeychain)
         let status = SecItemDelete(query as CFDictionary)
 
         guard status == errSecSuccess || status == errSecItemNotFound else {
@@ -95,15 +141,49 @@ enum KeychainHelper {
         }
     }
 
-    /// Check if a key exists in the keychain (no data returned, avoids auth prompt)
-    static func exists(service: String) -> Bool {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecReturnData as String: false,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
+    private static func itemExists(service: String, useDataProtectionKeychain: Bool) -> Bool {
+        let query = makeQuery(
+            service: service,
+            useDataProtectionKeychain: useDataProtectionKeychain,
+            extraAttributes: [
+                kSecReturnData as String: false,
+                kSecMatchLimit as String: kSecMatchLimitOne
+            ]
+        )
+
         let status = SecItemCopyMatching(query as CFDictionary, nil)
         return status == errSecSuccess
+    }
+
+    private static func makeDataProtectionQuery(
+        service: String,
+        extraAttributes: [String: Any] = [:]
+    ) -> [String: Any] {
+        makeQuery(
+            service: service,
+            useDataProtectionKeychain: true,
+            extraAttributes: extraAttributes
+        )
+    }
+
+    private static func makeQuery(
+        service: String,
+        useDataProtectionKeychain: Bool,
+        extraAttributes: [String: Any] = [:]
+    ) -> [String: Any] {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service
+        ]
+
+        if useDataProtectionKeychain {
+            query[dataProtectionKeychainAttribute] = useDataProtectionKeychain
+        }
+
+        for (key, value) in extraAttributes {
+            query[key] = value
+        }
+
+        return query
     }
 }
