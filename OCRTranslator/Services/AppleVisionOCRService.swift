@@ -29,6 +29,21 @@ final class AppleVisionOCRService: OCRService, Sendable {
         return result
     }
 
+    /// Maps app-level language codes to Vision-compatible codes
+    private static func mapLanguageCode(_ code: String) -> String {
+        switch code {
+        case "zh":
+            return "zh-Hans" // Fallback for legacy code
+        default:
+            return code // Passthrough for all other codes
+        }
+    }
+
+    /// Applies language code mapping to an array of language codes
+    static func mapLanguageCodes(_ codes: [String]) -> [String] {
+        codes.map { mapLanguageCode($0) }
+    }
+
     func recognizeText(in image: CGImage, languages: [String]) async throws -> OCRResult {
         try await withCheckedThrowingContinuation { continuation in
             let request = VNRecognizeTextRequest { request, error in
@@ -72,10 +87,26 @@ final class AppleVisionOCRService: OCRService, Sendable {
             }
 
             request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = true
 
-            if !languages.isEmpty {
-                request.recognitionLanguages = languages
+            if languages.isEmpty {
+                // Auto-detect mode: let Vision choose the recognition model.
+                request.automaticallyDetectsLanguage = true
+                request.usesLanguageCorrection = true
+            } else {
+                let mapped = Self.mapLanguageCodes(languages)
+                let hasChinese = mapped.contains { $0.hasPrefix("zh-") }
+                // Apple Vision constraint (per docs): Chinese can only be paired with English.
+                // Any other language alongside Chinese causes silent recognition failure.
+                // Chinese must be first so Vision loads the Chinese model (WWDC 2021 session 10041).
+                if hasChinese {
+                    let chinese = mapped.filter { $0.hasPrefix("zh-") }
+                    let english = mapped.filter { $0 == "en-US" || $0 == "en" }
+                    request.recognitionLanguages = chinese + english
+                } else {
+                    request.recognitionLanguages = mapped
+                }
+                // Vision doesn't support language correction for Chinese (per docs).
+                request.usesLanguageCorrection = !hasChinese
             }
 
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
@@ -118,7 +149,19 @@ final class AppleVisionOCRService: OCRService, Sendable {
         return groupedLines
             .map { line in
                 let sortedWords = line.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
-                let lineText = sortedWords.map(\.text).joined(separator: " ")
+                let lineText: String = {
+                    guard !sortedWords.isEmpty else { return "" }
+                    var result = sortedWords[0].text
+                    for i in 1..<sortedWords.count {
+                        let prev = sortedWords[i - 1].text
+                        let curr = sortedWords[i].text
+                        // Suppress join space only when both neighbors are CJK/kana —
+                        // preserves spacing in mixed content like "Hello 世界".
+                        let bothCJK = prev.last?.isCJKOrKana == true && curr.first?.isCJKOrKana == true
+                        result += (bothCJK ? "" : " ") + curr
+                    }
+                    return result
+                }()
                 let lineBounds = sortedWords.dropFirst().reduce(sortedWords[0].boundingBox) { partial, word in
                     partial.union(word.boundingBox)
                 }
@@ -161,7 +204,8 @@ final class AppleVisionOCRService: OCRService, Sendable {
                 if currentParagraph.text.hasSuffix("-") {
                     mergedText = String(currentParagraph.text.dropLast()) + line.text
                 } else {
-                    mergedText = currentParagraph.text + " " + line.text
+                    let bothCJK = currentParagraph.text.last?.isCJKOrKana == true && line.text.first?.isCJKOrKana == true
+                    mergedText = currentParagraph.text + (bothCJK ? "" : " ") + line.text
                 }
 
                 currentParagraph = ReconstructedLine(
@@ -176,5 +220,18 @@ final class AppleVisionOCRService: OCRService, Sendable {
 
         paragraphs.append(currentParagraph.text)
         return paragraphs.joined(separator: "\n")
+    }
+}
+
+private extension Character {
+    /// True for CJK ideographs, hiragana, katakana, and Hangul syllables.
+    /// Uses `isIdeographic` for future-proof CJK coverage; kana/Hangul ranges are stable since Unicode 1.0.
+    var isCJKOrKana: Bool {
+        unicodeScalars.contains { s in
+            s.properties.isIdeographic
+                || (0x3040...0x30FF).contains(s.value)   // Hiragana + Katakana
+                || (0xFF66...0xFF9F).contains(s.value)   // Halfwidth Katakana
+                || (0xAC00...0xD7AF).contains(s.value)   // Hangul syllables
+        }
     }
 }

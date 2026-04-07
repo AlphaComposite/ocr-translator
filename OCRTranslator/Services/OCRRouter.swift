@@ -26,6 +26,11 @@ final class OCRRouter {
 
     /// Recognizes text in an image, routing to the appropriate OCR backend
     func recognizeText(in image: CGImage, languages: [String]) async throws -> OCRResult {
+        // Empty languages = auto-detect mode: always use Apple Vision (local, free, private)
+        if languages.isEmpty {
+            return try await appleVisionService.recognizeText(in: image, languages: [])
+        }
+
         // Check if all requested languages are supported by Apple Vision
         let allLanguagesSupported = languages.allSatisfy { language in
             appleVisionSupportedLanguages.contains(language) ||
@@ -38,7 +43,7 @@ final class OCRRouter {
         }
 
         // Check if Google Vision API key is available
-        guard KeychainHelper.exists(service: KeychainHelper.googleVisionKeyService) else {
+        guard SecureKeyStore.exists(service: SecureKeyStore.googleVisionKeyService) else {
             throw OCRError.googleVisionKeyRequired
         }
 

@@ -56,10 +56,10 @@ struct OnboardingView: View {
 
     private func saveKeys() {
         if !openAIKey.isEmpty {
-            try? KeychainHelper.save(key: openAIKey, service: KeychainHelper.openAIKeyService)
+            try? SecureKeyStore.save(key: openAIKey, service: SecureKeyStore.openAIKeyService)
         }
         if !googleVisionKey.isEmpty {
-            try? KeychainHelper.save(key: googleVisionKey, service: KeychainHelper.googleVisionKeyService)
+            try? SecureKeyStore.save(key: googleVisionKey, service: SecureKeyStore.googleVisionKeyService)
         }
     }
 }

@@ -47,15 +47,12 @@ enum PopoverScreen: Sendable {
     case empty
     case result
     case settings
-    case languageSettings
     case error(ErrorDetails)
 
     var popoverHeight: CGFloat {
         switch self {
         case .settings:
             return 380
-        case .languageSettings:
-            return 420
         case .empty, .result, .error:
             return 480
         }
@@ -72,7 +69,10 @@ final class AppState {
     var lastCapturedImage: CGImage?
     var lastOCRResult: OCRResult?
     var lastTranslationResult: TranslationResult?
-    var selectedLanguages: [String] = ["en"]
+    /// Source language for OCR. "auto" uses Vision's automaticallyDetectsLanguage; otherwise a BCP-47 code.
+    var sourceLanguage: String = AppSettings.shared.sourceLanguage {
+        didSet { AppSettings.shared.sourceLanguage = sourceLanguage }
+    }
 
     /// Whether the app has been configured
     var isConfigured: Bool {

@@ -9,8 +9,8 @@ final class OpenAITranslationService: TranslationService, Sendable {
         // Retrieve API key from Keychain
         let apiKey: String
         do {
-            apiKey = try KeychainHelper.retrieve(service: KeychainHelper.openAIKeyService)
-        } catch KeychainHelper.KeychainError.itemNotFound {
+            apiKey = try SecureKeyStore.retrieve(service: SecureKeyStore.openAIKeyService)
+        } catch SecureKeyStore.StoreError.itemNotFound {
             throw TranslationError.missingAPIKey
         } catch {
             throw TranslationError.missingAPIKey
