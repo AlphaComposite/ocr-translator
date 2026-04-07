@@ -33,10 +33,6 @@ struct MainPopoverView: View {
             compactHeader(title: "Settings") {
                 appState.currentScreen = .empty
             }
-        case .languageSettings:
-            compactHeader(title: "OCR Languages") {
-                appState.currentScreen = .settings
-            }
         default:
             standardHeader
         }
@@ -49,17 +45,27 @@ struct MainPopoverView: View {
                 Text("OCR Translator")
                     .font(.headline)
                 Spacer()
+                Picker("", selection: $appState.sourceLanguage) {
+                    Text("Auto-detect").tag("auto")
+                    Divider()
+                    ForEach(LanguageManager.shared.supportedLanguages) { lang in
+                        Text(lang.name).tag(lang.code)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(maxWidth: 140)
                 Button {
                     appState.currentScreen = .settings
                 } label: {
                     Image(systemName: "gear")
                 }
                 .buttonStyle(.borderless)
-        case .error:
-            Text("OCR Translator")
-                .font(.headline)
-                Spacer()
-            case .settings, .languageSettings:
+            case .error:
+                Text("OCR Translator")
+                    .font(.headline)
+                    Spacer()
+            case .settings:
                 EmptyView()
             }
         }
@@ -105,8 +111,6 @@ struct MainPopoverView: View {
             }
         case .settings:
             SettingsView(appState: appState)
-        case .languageSettings:
-            LanguageSettingsView(appState: appState)
         case .error(let details):
             ErrorStateView(
                 title: details.title,

@@ -16,6 +16,7 @@
 		36E167482A8B4785108DED9B /* LanguageSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E67300B40A92585969F5F6 /* LanguageSettingsView.swift */; };
 		40E5C228690010E6154A526E /* MainPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 996F01CC45C60FF1EC67C6DC /* MainPopoverView.swift */; };
 		432A6B1AEEB026B1ADC10152 /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62688AC5F3A2B5D30A70AB97 /* OCRService.swift */; };
+		53E335DC35CCC3A288C6B2E9 /* SecureKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D68A0AEEE0F20D2B64816722 /* SecureKeyStore.swift */; };
 		69493155E7A617508B8BBB49 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0B92BD70BED675A6939F2AED /* Security.framework */; };
 		6E1275F561258AC36A7A2A96 /* Vision.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1F25EB11A135DD0AEFECF5E3 /* Vision.framework */; };
 		6FD65B1EDEBF43CD7115DA65 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEAB1C99ED78228C7CAF403 /* AppState.swift */; };
@@ -32,6 +33,7 @@
 		C33530072FC48B3078EDDF89 /* SelectionOverlayWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9CE611005ACC45649658ABD /* SelectionOverlayWindow.swift */; };
 		C443237E16EA096A80987E9C /* SelectionOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DC4152DC4B3541C66CCA12B /* SelectionOverlayView.swift */; };
 		CB30EF4BA50CEE5EA62886FA /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB157A2595406EE96E5D3E10 /* OnboardingView.swift */; };
+		CBDD65E9EA801221AD50E120 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8484DCB14CA4D9D702C4236A /* IOKit.framework */; };
 		D5A2A1C8E0CD315B73290861 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49DADEA87B4BF1E24B3BC25D /* SettingsView.swift */; };
 		D606271AFACD5E5C375CD2AE /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC9D6275D0FE59E9BAFAF16 /* SelectionOverlay.swift */; };
 		D606B626F89799899A619C65 /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = F6BDFC82B704A0F744DE0A51 /* HotKey */; };
@@ -58,6 +60,7 @@
 		787E0CF3F3785C825421456F /* OCRTranslatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRTranslatorApp.swift; sourceTree = "<group>"; };
 		7A06A15DFEF78E3CBA9EDA1C /* OCRTranslator.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OCRTranslator.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		845C710B9ED3FDF04FCDB3B1 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		8484DCB14CA4D9D702C4236A /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 		87E67300B40A92585969F5F6 /* LanguageSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageSettingsView.swift; sourceTree = "<group>"; };
 		8DC4152DC4B3541C66CCA12B /* SelectionOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlayView.swift; sourceTree = "<group>"; };
 		8DF73D06BB3A63FD1B5D4B6B /* OCRResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRResult.swift; sourceTree = "<group>"; };
@@ -72,6 +75,7 @@
 		C23CF941AAF5C3032A92D827 /* AppleVisionOCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleVisionOCRService.swift; sourceTree = "<group>"; };
 		C681BA3D26233365F5ED3392 /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
 		CB157A2595406EE96E5D3E10 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		D68A0AEEE0F20D2B64816722 /* SecureKeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureKeyStore.swift; sourceTree = "<group>"; };
 		DAADEB0A5A9C5DA4A058165A /* OCRRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRouter.swift; sourceTree = "<group>"; };
 		E4F6BD5A74FEFAEA357C0FBD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		EFF1C32707D22107B322C97D /* LanguageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageManager.swift; sourceTree = "<group>"; };
@@ -88,6 +92,7 @@
 				6E1275F561258AC36A7A2A96 /* Vision.framework in Frameworks */,
 				AF8F9555604F80CDDE8DE8E2 /* AppKit.framework in Frameworks */,
 				69493155E7A617508B8BBB49 /* Security.framework in Frameworks */,
+				CBDD65E9EA801221AD50E120 /* IOKit.framework in Frameworks */,
 				D606B626F89799899A619C65 /* HotKey in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -145,6 +150,7 @@
 				DAADEB0A5A9C5DA4A058165A /* OCRRouter.swift */,
 				62688AC5F3A2B5D30A70AB97 /* OCRService.swift */,
 				A712D8C64AAD59A3A570310A /* OpenAITranslationService.swift */,
+				D68A0AEEE0F20D2B64816722 /* SecureKeyStore.swift */,
 				F80A88B445E6E0125DACFA30 /* TranslationService.swift */,
 			);
 			path = Services;
@@ -186,6 +192,7 @@
 			isa = PBXGroup;
 			children = (
 				BB182FEBF0C76C285BC1CB06 /* AppKit.framework */,
+				8484DCB14CA4D9D702C4236A /* IOKit.framework */,
 				0B92BD70BED675A6939F2AED /* Security.framework */,
 				1F25EB11A135DD0AEFECF5E3 /* Vision.framework */,
 			);
@@ -289,6 +296,7 @@
 				CB30EF4BA50CEE5EA62886FA /* OnboardingView.swift in Sources */,
 				BD72013266BFEC246548869C /* OpenAITranslationService.swift in Sources */,
 				F5F3B495CE53983289A1104A /* ResultView.swift in Sources */,
+				53E335DC35CCC3A288C6B2E9 /* SecureKeyStore.swift in Sources */,
 				D606271AFACD5E5C375CD2AE /* SelectionOverlay.swift in Sources */,
 				F0F0DDCAD453C45853EDE0D3 /* SelectionOverlayController.swift in Sources */,
 				C443237E16EA096A80987E9C /* SelectionOverlayView.swift in Sources */,

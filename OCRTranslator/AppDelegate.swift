@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lastSelectionRect: CGRect = .zero
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        SecureKeyStore.migrateFromKeychainIfNeeded()
         setupStatusItem()
         setupPopover()
         setupHotkey()
@@ -184,9 +185,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task {
             do {
+                // Empty array = auto-detect; specific code = manual language hint
+                let ocrLanguages = appState.sourceLanguage == "auto" ? [] : [appState.sourceLanguage]
                 let ocrResult = try await OCRRouter.shared.recognizeText(
                     in: image,
-                    languages: appState.selectedLanguages
+                    languages: ocrLanguages
                 )
                 appState.lastOCRResult = ocrResult
 
@@ -201,9 +204,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // Start translation
                 appState.status = .translating
 
+                let sourceHint: String? = appState.sourceLanguage == "auto" ? nil : appState.sourceLanguage
                 let translationResult = try await translationService.translate(
                     ocrResult.text,
-                    from: appState.selectedLanguages.first,
+                    from: sourceHint,
                     to: AppSettings.shared.targetLanguage
                 )
 
@@ -251,7 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func checkFirstRunOnboarding() {
         // Show onboarding if no OpenAI key is configured
-        guard !KeychainHelper.exists(service: KeychainHelper.openAIKeyService) else { return }
+        guard !SecureKeyStore.exists(service: SecureKeyStore.openAIKeyService) else { return }
         showOnboarding()
     }
 
@@ -290,7 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onboardingWindow = nil
 
         // Update app state if keys were added
-        if KeychainHelper.exists(service: KeychainHelper.openAIKeyService) {
+        if SecureKeyStore.exists(service: SecureKeyStore.openAIKeyService) {
             appState.status = .ready
         }
     }

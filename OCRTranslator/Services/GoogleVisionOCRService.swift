@@ -11,7 +11,7 @@ final class GoogleVisionOCRService: OCRService, Sendable {
         // Retrieve API key from keychain
         let apiKey: String
         do {
-            apiKey = try KeychainHelper.retrieve(service: KeychainHelper.googleVisionKeyService)
+            apiKey = try SecureKeyStore.retrieve(service: SecureKeyStore.googleVisionKeyService)
         } catch {
             throw OCRError.missingAPIKey
         }

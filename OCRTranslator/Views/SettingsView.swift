@@ -32,7 +32,8 @@ struct SettingsView: View {
         ("fr", "French"),
         ("de", "German"),
         ("ru", "Russian"),
-        ("zh", "Chinese"),
+        ("zh-Hans", "Chinese (Simplified)"),
+        ("zh-Hant", "Chinese (Traditional)"),
         ("ja", "Japanese"),
         ("ko", "Korean"),
         ("uk", "Ukrainian"),
@@ -175,25 +176,6 @@ struct SettingsView: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
 
-                        Divider().padding(.leading, 16)
-
-                        // Language settings
-                        Button {
-                            appState.currentScreen = .languageSettings
-                        } label: {
-                            HStack {
-                                Text("OCR Languages")
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Text(languageSummary)
-                                    .foregroundStyle(.secondary)
-                                Image(systemName: "chevron.right")
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
                     }
 
                     // TRANSLATION Section
@@ -292,26 +274,15 @@ struct SettingsView: View {
         }
     }
 
-    private var languageSummary: String {
-        let names = languageManager.displayNames(for: appState.selectedLanguages)
-        if names.isEmpty {
-            return "None selected"
-        } else if names.count <= 2 {
-            return names.joined(separator: ", ")
-        } else {
-            return "\(names.prefix(2).joined(separator: ", ")) +\(names.count - 2)"
-        }
-    }
-
     // MARK: - API Key Management
 
     private func loadAPIKeyStates() {
         // Load masked state for API keys (we don't show actual keys)
-        if KeychainHelper.exists(service: KeychainHelper.googleVisionKeyService) {
+        if SecureKeyStore.exists(service: SecureKeyStore.googleVisionKeyService) {
             googleVisionKey = "????????????????"
             googleVisionKeyIsPlaceholder = true
         }
-        if KeychainHelper.exists(service: KeychainHelper.openAIKeyService) {
+        if SecureKeyStore.exists(service: SecureKeyStore.openAIKeyService) {
             openAIKey = "????????????????"
             openAIKeyIsPlaceholder = true
         }
@@ -320,7 +291,7 @@ struct SettingsView: View {
     private func saveGoogleVisionKey(_ key: String) {
         guard !key.isEmpty else { return }
         do {
-            try KeychainHelper.save(key: key, service: KeychainHelper.googleVisionKeyService)
+            try SecureKeyStore.save(key: key, service: SecureKeyStore.googleVisionKeyService)
             googleVisionKeyIsPlaceholder = true
             googleVisionKeySaveError = nil
             googleVisionKeySaved = true
@@ -331,7 +302,7 @@ struct SettingsView: View {
     }
 
     private func clearGoogleVisionKey() {
-        try? KeychainHelper.delete(service: KeychainHelper.googleVisionKeyService)
+        try? SecureKeyStore.delete(service: SecureKeyStore.googleVisionKeyService)
         googleVisionKey = ""
         googleVisionKeyIsPlaceholder = false
         googleVisionKeySaveError = nil
@@ -340,7 +311,7 @@ struct SettingsView: View {
     private func saveOpenAIKey(_ key: String) {
         guard !key.isEmpty else { return }
         do {
-            try KeychainHelper.save(key: key, service: KeychainHelper.openAIKeyService)
+            try SecureKeyStore.save(key: key, service: SecureKeyStore.openAIKeyService)
             openAIKeyIsPlaceholder = true
             openAIKeySaveError = nil
             openAIKeySaved = true
@@ -351,7 +322,7 @@ struct SettingsView: View {
     }
 
     private func clearOpenAIKey() {
-        try? KeychainHelper.delete(service: KeychainHelper.openAIKeyService)
+        try? SecureKeyStore.delete(service: SecureKeyStore.openAIKeyService)
         openAIKey = ""
         openAIKeyIsPlaceholder = false
         openAIKeySaveError = nil

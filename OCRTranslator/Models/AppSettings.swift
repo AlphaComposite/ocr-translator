@@ -15,6 +15,7 @@ final class AppSettings {
         static let googleVisionDetectionMode = "googleVisionDetectionMode"
         static let customTranslationPrompt = "customTranslationPrompt"
         static let useCustomTranslationPrompt = "useCustomTranslationPrompt"
+        static let sourceLanguage = "sourceLanguage"
     }
 
     // MARK: - Onboarding
@@ -44,6 +45,14 @@ final class AppSettings {
     var useCustomTranslationPrompt: Bool {
         get { defaults.bool(forKey: Keys.useCustomTranslationPrompt) }
         set { defaults.set(newValue, forKey: Keys.useCustomTranslationPrompt) }
+    }
+
+    // MARK: - OCR Languages
+
+    /// Source language for OCR. "auto" means Vision auto-detects; otherwise a BCP-47 code.
+    var sourceLanguage: String {
+        get { defaults.string(forKey: Keys.sourceLanguage) ?? "auto" }
+        set { defaults.set(newValue, forKey: Keys.sourceLanguage) }
     }
 
     // MARK: - OCR
