@@ -5,7 +5,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
-    private var onboardingWindow: NSWindow?
+    private var controlWindow: NSWindow?
     private let appState = AppState()
     private let hotkeyManager = HotkeyManager()
     private let selectionOverlay = SelectionOverlay()
@@ -14,6 +14,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         SecureKeyStore.migrateFromKeychainIfNeeded()
+        if AppSettings.shared.hasCompletedOnboarding || SecureKeyStore.exists(service: SecureKeyStore.openAIKeyService) {
+            appState.status = .ready
+        }
         setupStatusItem()
         setupPopover()
         setupHotkey()
@@ -24,6 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+
+        statusItem?.autosaveName = "OCRTranslator"
+        statusItem?.isVisible = true
 
         guard let button = statusItem?.button else { return }
 
@@ -83,9 +89,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func togglePopover() {
         guard let popover = popover, let button = statusItem?.button else { return }
 
-        // Bring onboarding to front if it's still visible
-        if onboardingWindow?.isVisible == true {
-            onboardingWindow?.makeKeyAndOrderFront(nil)
+        if controlWindow?.isVisible == true {
+            controlWindow?.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
         }
@@ -128,11 +133,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.menu = nil
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        statusItem?.isVisible = true
+        openSettings()
+        return false
+    }
+
     @objc private func openSettings() {
+        popover?.performClose(nil)
+        appState.isPopoverShown = false
         appState.currentScreen = .settings
-        if popover?.isShown != true {
-            togglePopover()
+        if controlWindow == nil {
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 380, height: 520),
+                styleMask: [.titled, .closable, .miniaturizable],
+                backing: .buffered, defer: false
+            )
+            window.title = "OCR Translator"
+            window.contentViewController = NSHostingController(rootView: MainPopoverView(appState: appState, height: 520))
+            window.isReleasedWhenClosed = false
+            window.center()
+            controlWindow = window
         }
+        controlWindow?.deminiaturize(nil)
+        controlWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc private func quitApp() {
@@ -224,7 +249,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 showPopoverIfNeeded()
 
             } catch let error as TranslationError where error == .missingAPIKey {
-                appState.status = .error("Add your OpenAI API key in Settings")
+                appState.status = .error("Configure your translation provider in Settings")
                 appState.currentScreen = .error(.missingOpenAIKey)
                 showPopoverIfNeeded()
 
@@ -251,51 +276,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // MARK: - Onboarding
+    // MARK: - First launch
 
     private func checkFirstRunOnboarding() {
-        // Show onboarding if no OpenAI key is configured
-        guard !SecureKeyStore.exists(service: SecureKeyStore.openAIKeyService) else { return }
-        showOnboarding()
-    }
-
-    private func showOnboarding() {
-        let onboardingView = OnboardingView(isPresented: Binding(
-            get: { self.onboardingWindow != nil },
-            set: { isPresented in
-                if !isPresented {
-                    self.dismissOnboarding()
-                }
-            }
-        ))
-
-        let hostingController = NSHostingController(rootView: onboardingView)
-
-        let window = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 400),
-            styleMask: [.titled, .closable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.titlebarAppearsTransparent = true
-        window.isMovableByWindowBackground = true
-        window.contentViewController = hostingController
-        window.center()
-        window.level = .floating
-        window.isReleasedWhenClosed = false
-
-        onboardingWindow = window
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
-    private func dismissOnboarding() {
-        onboardingWindow?.orderOut(nil)
-        onboardingWindow = nil
-
-        // Update app state if keys were added
-        if SecureKeyStore.exists(service: SecureKeyStore.openAIKeyService) {
-            appState.status = .ready
-        }
+        guard !AppSettings.shared.hasCompletedOnboarding else { return }
+        AppSettings.shared.hasCompletedOnboarding = true
+        openSettings()
     }
 }

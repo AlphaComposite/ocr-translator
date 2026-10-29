@@ -1,51 +1,89 @@
 import Foundation
+import CryptoKit
 
-/// Translation service using OpenAI's chat completions API
+/// The API root includes the provider's version prefix (for example /v1).
+struct TranslationProvider: Sendable {
+    let baseURL: URL
+    let model: String
+
+    init(baseURL: String, model: String) throws {
+        let value = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard var components = URLComponents(string: value),
+              let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil,
+              components.query == nil, components.fragment == nil,
+              components.scheme == "https" ||
+                (components.scheme == "http" && ["localhost", "127.0.0.1", "[::1]"].contains(host)),
+              components.url != nil else {
+            throw TranslationError.apiError("Enter an HTTPS API base URL, or HTTP for localhost. Do not include credentials, a query, or a fragment.")
+        }
+        let model = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !model.isEmpty else {
+            throw TranslationError.apiError("Enter a model ID from your provider.")
+        }
+        components.path = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if !components.path.isEmpty { components.path = "/" + components.path }
+        let url = components.url!
+        self.baseURL = url.path.hasSuffix("/chat/completions")
+            ? url.deletingLastPathComponent().deletingLastPathComponent()
+            : url
+        self.model = model
+    }
+
+    var endpoint: URL { baseURL.appendingPathComponent("chat/completions") }
+
+    var keyService: String {
+        // Keep the existing OpenAI key; isolate credentials for other API roots.
+        let root = baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if root == "https://api.openai.com/v1" { return SecureKeyStore.openAIKeyService }
+        let digest = SHA256.hash(data: Data(root.utf8)).map { String(format: "%02x", $0) }.joined()
+        return "com.openclaw.OCRTranslator.provider." + digest
+    }
+}
+
+/// Translation through the OpenAI-compatible Chat Completions API.
 final class OpenAITranslationService: TranslationService, Sendable {
-    private let baseURL = "https://api.openai.com/v1/chat/completions"
-    private let model = "gpt-4o-mini"
+    private let session: URLSession
+
+    init(session: URLSession = .shared) { self.session = session }
 
     func translate(_ text: String, from sourceLang: String?, to targetLang: String) async throws -> TranslationResult {
-        // Retrieve API key from Keychain
+        let (provider, systemPrompt) = try await MainActor.run {
+            let settings = AppSettings.shared
+            return (try TranslationProvider(baseURL: settings.translationBaseURL, model: settings.translationModel),
+                    buildSystemPrompt(targetLang: targetLang))
+        }
         let apiKey: String
         do {
-            apiKey = try SecureKeyStore.retrieve(service: SecureKeyStore.openAIKeyService)
+            apiKey = try SecureKeyStore.retrieve(service: provider.keyService)
         } catch SecureKeyStore.StoreError.itemNotFound {
-            throw TranslationError.missingAPIKey
-        } catch {
-            throw TranslationError.missingAPIKey
+            apiKey = "" // Local OpenAI-compatible servers may not require authentication.
         }
-
-        // Build system prompt (needs MainActor for AppSettings access)
-        let systemPrompt = await buildSystemPrompt(targetLang: targetLang)
 
         // Create request body
         let requestBody: [String: Any] = [
-            "model": model,
+            "model": provider.model,
             "messages": [
                 ["role": "system", "content": systemPrompt],
                 ["role": "user", "content": text]
-            ],
-            "temperature": 0.3
+            ]
         ]
 
-        guard let url = URL(string: baseURL) else {
-            throw TranslationError.networkError("Invalid URL")
-        }
-
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: provider.endpoint)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        if !apiKey.isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request, delegate: NoProviderRedirects())
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw TranslationError.translationFailed
         }
 
-        guard httpResponse.statusCode == 200 else {
+        guard (200..<300).contains(httpResponse.statusCode) else {
             if let errorResponse = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let error = errorResponse["error"] as? [String: Any],
                let message = error["message"] as? String {
@@ -64,7 +102,7 @@ final class OpenAITranslationService: TranslationService, Sendable {
 
         return TranslationResult(
             translatedText: translatedText.trimmingCharacters(in: .whitespacesAndNewlines),
-            provider: "OpenAI",
+            provider: provider.baseURL.host ?? "OpenAI-compatible",
             sourceLanguage: sourceLang,
             targetLanguage: targetLang
         )
@@ -82,5 +120,15 @@ final class OpenAITranslationService: TranslationService, Sendable {
     private func languageName(for code: String) -> String {
         let locale = Locale(identifier: "en")
         return locale.localizedString(forLanguageCode: code) ?? code
+    }
+}
+
+/// Require the configured endpoint to answer directly; never forward credentials or text.
+private final class NoProviderRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }

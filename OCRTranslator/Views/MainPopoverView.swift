@@ -6,7 +6,7 @@ struct MainPopoverView: View {
     @State private var isPulsing: Bool = false
 
     private let popoverWidth: CGFloat = 380
-    private let popoverHeight: CGFloat = 380
+    var height: CGFloat = 380
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,7 +23,7 @@ struct MainPopoverView: View {
             footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .frame(width: popoverWidth, height: popoverHeight, alignment: .top)
+        .frame(width: popoverWidth, height: height, alignment: .top)
     }
 
     @ViewBuilder
@@ -156,6 +156,11 @@ struct MainPopoverView: View {
                 .foregroundStyle(.secondary)
 
             Spacer()
+
+            Button("Quit") { NSApp.terminate(nil) }
+                .buttonStyle(.borderless)
+                .keyboardShortcut("q")
+                .help("Quit OCR Translator")
 
             Text("v1.0")
                 .font(.caption)

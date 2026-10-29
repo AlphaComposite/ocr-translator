@@ -26,8 +26,8 @@ struct ErrorDetails: Sendable {
     )
 
     static let missingOpenAIKey = ErrorDetails(
-        title: "OpenAI API Key Required",
-        message: "Add your OpenAI API key in Settings to enable translation.",
+        title: "Translation Provider Required",
+        message: "Configure your provider, model, and API key in Settings to enable translation.",
         buttonTitle: "Open Settings",
         opensScreenRecordingSettings: false
     )

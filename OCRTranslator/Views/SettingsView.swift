@@ -15,8 +15,15 @@ struct SettingsView: View {
     @State private var openAIKeySaved: Bool = false
 
     // Track whether the masked placeholder is loaded vs user-entered text
-    @State private var openAIKeyIsPlaceholder: Bool = false
     @State private var googleVisionKeyIsPlaceholder: Bool = false
+
+    @State private var hasProviderKey = false
+    @State private var providerURL = AppSettings.shared.translationBaseURL
+    @State private var providerModel = AppSettings.shared.translationModel
+
+    private var editedProvider: TranslationProvider? {
+        try? TranslationProvider(baseURL: providerURL, model: providerModel)
+    }
 
     // Settings bindings
     @State private var targetLanguage: String = AppSettings.shared.targetLanguage
@@ -45,14 +52,102 @@ struct SettingsView: View {
 
     var body: some View {
         settingsForm
-            .onAppear { loadAPIKeyStates() }
+            .onAppear {
+                loadAPIKeyStates()
+                refreshProviderKeyState()
+            }
     }
 
     private var settingsForm: some View {
         ScrollView {
             VStack(spacing: 0) {
+                    // TRANSLATION Section
+                    settingsSection(title: "Translation", isFirst: true) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("OpenAI-compatible provider")
+                                .font(.subheadline)
+                            Text("API Base URL")
+                                .font(.caption)
+                            TextField("https://api.openai.com/v1", text: $providerURL)
+                                .textFieldStyle(.roundedBorder)
+                                .accessibilityLabel("API Base URL")
+                            Text("Include the API prefix, such as /v1. Local servers can use http://localhost:port/v1.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text("Model ID")
+                                .font(.caption)
+                            TextField("gpt-4o-mini", text: $providerModel)
+                                .textFieldStyle(.roundedBorder)
+                                .accessibilityLabel("Model ID")
+                            Text("API Key (optional for local servers)")
+                                .font(.caption)
+                            SecureField("Enter this provider's API key", text: $openAIKey)
+                                .textFieldStyle(.roundedBorder)
+                                .accessibilityLabel("Provider API Key")
+                            if hasProviderKey {
+                                HStack {
+                                    Text("A key is saved for this endpoint.")
+                                        .font(.caption)
+                                    Button("Clear Key") { clearOpenAIKey() }
+                                        .buttonStyle(.borderless)
+                                }
+                            }
+                            Button("Save Provider") { saveOpenAIKey(openAIKey) }
+                                .buttonStyle(.borderedProminent)
+                            if let error = openAIKeySaveError {
+                                Text(error).font(.caption).foregroundStyle(.red)
+                            }
+                            if openAIKeySaved {
+                                Text("Provider saved").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .onChange(of: providerURL) { _, _ in
+                            refreshProviderKeyState()
+                            openAIKey = ""
+                            openAIKeySaved = false
+                            openAIKeySaveError = nil
+                        }
+                        .onChange(of: providerModel) { _, _ in
+                            refreshProviderKeyState()
+                            openAIKeySaved = false
+                        }
+                        .onChange(of: openAIKey) { _, value in
+                            if !value.isEmpty { openAIKeySaved = false }
+                        }
+
+                        Divider().padding(.leading, 16)
+
+                        // Custom system prompt
+                        DisclosureGroup("Custom System Prompt", isExpanded: $showCustomPrompt) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Toggle("Use custom prompt", isOn: $useCustomPrompt)
+                                    .onChange(of: useCustomPrompt) { _, newValue in
+                                        AppSettings.shared.useCustomTranslationPrompt = newValue
+                                    }
+
+                                if useCustomPrompt {
+                                    TextEditor(text: $customPrompt)
+                                        .font(.system(.body, design: .monospaced))
+                                        .frame(minHeight: 80)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 4)
+                                                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+                                        )
+                                        .onChange(of: customPrompt) { _, newValue in
+                                            AppSettings.shared.customTranslationPrompt = newValue
+                                        }
+                                }
+                            }
+                            .padding(.top, 8)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                    }
+
                     // GENERAL Section
-                    settingsSection(title: "General", isFirst: true) {
+                    settingsSection(title: "General") {
                         // Hotkey display (read-only)
                         HStack {
                             Text("Global Hotkey")
@@ -177,77 +272,6 @@ struct SettingsView: View {
                         .padding(.vertical, 10)
 
                     }
-
-                    // TRANSLATION Section
-                    settingsSection(title: "Translation") {
-                        // OpenAI API key
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("OpenAI API Key")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            HStack {
-                                SecureField("Enter API key", text: $openAIKey)
-                                    .textFieldStyle(.roundedBorder)
-                                    .onChange(of: openAIKey) { _, _ in
-                                        openAIKeyIsPlaceholder = false
-                                    }
-                                if !openAIKey.isEmpty && !openAIKeyIsPlaceholder {
-                                    Button("Save") {
-                                        saveOpenAIKey(openAIKey)
-                                    }
-                                    .buttonStyle(.borderless)
-                                    .foregroundStyle(.blue)
-                                }
-                                if !openAIKey.isEmpty {
-                                    Button("Clear") {
-                                        clearOpenAIKey()
-                                    }
-                                    .buttonStyle(.borderless)
-                                    .foregroundStyle(.red)
-                                }
-                            }
-                            if let error = openAIKeySaveError {
-                                Text(error)
-                                    .font(.caption2)
-                                    .foregroundStyle(.red)
-                            }
-                            if openAIKeySaved {
-                                Text("Key saved")
-                                    .font(.caption2)
-                                    .foregroundStyle(.green)
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-
-                        Divider().padding(.leading, 16)
-
-                        // Custom system prompt
-                        DisclosureGroup("Custom System Prompt", isExpanded: $showCustomPrompt) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Toggle("Use custom prompt", isOn: $useCustomPrompt)
-                                    .onChange(of: useCustomPrompt) { _, newValue in
-                                        AppSettings.shared.useCustomTranslationPrompt = newValue
-                                    }
-
-                                if useCustomPrompt {
-                                    TextEditor(text: $customPrompt)
-                                        .font(.system(.body, design: .monospaced))
-                                        .frame(minHeight: 80)
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 4)
-                                                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
-                                        )
-                                        .onChange(of: customPrompt) { _, newValue in
-                                            AppSettings.shared.customTranslationPrompt = newValue
-                                        }
-                                }
-                            }
-                            .padding(.top, 8)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                    }
             }
             .padding(.bottom, 16)
         }
@@ -282,10 +306,6 @@ struct SettingsView: View {
             googleVisionKey = "????????????????"
             googleVisionKeyIsPlaceholder = true
         }
-        if SecureKeyStore.exists(service: SecureKeyStore.openAIKeyService) {
-            openAIKey = "????????????????"
-            openAIKeyIsPlaceholder = true
-        }
     }
 
     private func saveGoogleVisionKey(_ key: String) {
@@ -308,24 +328,41 @@ struct SettingsView: View {
         googleVisionKeySaveError = nil
     }
 
+    private func refreshProviderKeyState() {
+        hasProviderKey = editedProvider.map { SecureKeyStore.exists(service: $0.keyService) } ?? false
+    }
+
     private func saveOpenAIKey(_ key: String) {
-        guard !key.isEmpty else { return }
         do {
-            try SecureKeyStore.save(key: key, service: SecureKeyStore.openAIKeyService)
-            openAIKeyIsPlaceholder = true
+            let provider = try TranslationProvider(baseURL: providerURL, model: providerModel)
+            let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !key.isEmpty {
+                try SecureKeyStore.save(key: key, service: provider.keyService)
+            }
+            AppSettings.shared.translationBaseURL = provider.baseURL.absoluteString
+            AppSettings.shared.translationModel = provider.model
+            openAIKey = ""
             openAIKeySaveError = nil
             openAIKeySaved = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openAIKeySaved = false }
+            refreshProviderKeyState()
+            appState.status = .ready
         } catch {
+            openAIKeySaved = false
             openAIKeySaveError = error.localizedDescription
         }
     }
 
     private func clearOpenAIKey() {
-        try? SecureKeyStore.delete(service: SecureKeyStore.openAIKeyService)
-        openAIKey = ""
-        openAIKeyIsPlaceholder = false
-        openAIKeySaveError = nil
+        do {
+            guard let provider = editedProvider else { return }
+            try SecureKeyStore.delete(service: provider.keyService)
+            refreshProviderKeyState()
+            openAIKey = ""
+            openAIKeySaveError = nil
+            openAIKeySaved = false
+        } catch {
+            openAIKeySaveError = error.localizedDescription
+        }
     }
 }
 

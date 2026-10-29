@@ -25,6 +25,16 @@ final class AppSettings {
         set { defaults.set(newValue, forKey: Keys.hasCompletedOnboarding) }
     }
 
+    var translationBaseURL: String {
+        get { defaults.string(forKey: "translationBaseURL") ?? "https://api.openai.com/v1" }
+        set { defaults.set(newValue, forKey: "translationBaseURL") }
+    }
+
+    var translationModel: String {
+        get { defaults.string(forKey: "translationModel") ?? "gpt-4o-mini" }
+        set { defaults.set(newValue, forKey: "translationModel") }
+    }
+
     // MARK: - Translation
 
     var targetLanguage: String {
